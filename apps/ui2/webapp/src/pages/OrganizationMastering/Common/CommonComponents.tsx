@@ -1,7 +1,14 @@
 import { css } from "@emotion/react";
-import { Alert, BodyShort, Heading, Select, VStack } from "@navikt/ds-react";
+import {
+  Alert,
+  BodyShort,
+  Button,
+  Heading,
+  Select,
+  VStack,
+} from "@navikt/ds-react";
 import { useQuery } from "@tanstack/react-query";
-import React from "react";
+import React, { ReactNode, useState } from "react";
 import {
   type FieldError,
   useController,
@@ -24,6 +31,8 @@ import {
   type OrgEnhet,
   OrgEnhetsType,
 } from "~/types/api-models";
+import { ChevronDownIcon, ChevronUpIcon } from "@navikt/aksel-icons";
+import { Divider } from "~/components/Divider";
 
 export function OrgEnhetIkkeFunnet() {
   return <Alert variant="error">Organisasjonsenheten ble ikke funnet</Alert>;
@@ -247,5 +256,90 @@ export function NomNivaaSelect({
         </option>
       ))}
     </Select>
+  );
+}
+
+export function UtvidKort({
+  defaultOpen = false,
+  heading,
+}: {
+  defaultOpen?: boolean;
+  heading: string | ReactNode;
+}) {
+  const [expanded, setExpanded] = useState(false);
+
+  return (
+    <div
+      css={css`
+        background: #eef6fc;
+        border: 2px solid #457c9d;
+        border-radius: var(--ax-radius-8);
+        display: block;
+      `}
+    >
+      <div
+        css={css`
+          display: block;
+          padding: var(--ax-space-16) var(--ax-space-24);
+          border-radius: inherit;
+          cursor: pointer;
+
+          :hover {
+            background: var(--nom-secondary-hover);
+          }
+        `}
+        onClick={() => {
+          setExpanded(!expanded);
+        }}
+      >
+        <div
+          css={css`
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+          `}
+        >
+          <div>
+            <Heading level="3" size="medium">
+              {heading}
+            </Heading>
+          </div>
+
+          <Button
+            icon={expanded ? <ChevronUpIcon /> : <ChevronDownIcon />}
+            iconPosition="right"
+            css={css`
+              height: fit-content;
+              align-self: center;
+            `}
+            onClick={() => setExpanded(!expanded)}
+            type="button"
+            variant="tertiary"
+          />
+        </div>
+      </div>
+
+      {expanded && (
+        <div
+          css={css`
+            padding: 0 var(--ax-space-24) var(--ax-space-16);
+          `}
+        >
+          <Divider noMargins />
+
+          <div
+            css={css`
+              margin-top: var(--ax-space-16);
+            `}
+          >
+            <VStack gap="space-16">
+              <div>Test1</div>
+
+              <div>Test2</div>
+            </VStack>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

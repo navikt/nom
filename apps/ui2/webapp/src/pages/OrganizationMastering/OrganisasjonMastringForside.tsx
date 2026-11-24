@@ -50,6 +50,7 @@ import type {
   RedigeringsTilgangRessursResponse,
 } from "~/types/api-models";
 import { formatDisplayDate, formatVisningsnavn } from "~/utils";
+import { OrgEndringForslag } from "~/pages/OrganizationMastering/Common/OrgEndringForslag";
 
 export const OrganisasjonMastringForside = () => {
   const hasAdminAccess = useHasAdminAccess();
@@ -85,7 +86,11 @@ export const OrganisasjonMastringForside = () => {
         <VStack gap="space-48">
           <AdministreringAvOrgEnheterSeksjon />
 
-          <MineOrgEnheterSeksjon />
+          {/*<ExternalLinkCardsSection />*/}
+
+          <EndringsforslagSection />
+
+          <MineOrgEnheterSection />
         </VStack>
       </ContentWrapper>
     </>
@@ -119,18 +124,21 @@ function AdministreringAvOrgEnheterSeksjon() {
   );
 }
 
-function ExternalLinkCards() {
+function ExternalLinkCardsSection() {
   return (
     <HGrid columns="auto auto" gap="space-16">
       <ExternalLinkCard description="Gå til Mine tilganger" href="">
         Sett opp tilganger til en organisasjonsenhet
       </ExternalLinkCard>
+
       <ExternalLinkCard description="Gå til NORG" href="">
         Endring av informasjon om Nav-kontor
       </ExternalLinkCard>
+
       <ExternalLinkCard description="Gå til Unit4" href="">
         Registrér relaterte ting i nytt LPS
       </ExternalLinkCard>
+
       <ExternalLinkCard description="Send inn skjema i Porten" href="">
         Bestill endring av fysisk brukersted
       </ExternalLinkCard>
@@ -138,90 +146,11 @@ function ExternalLinkCards() {
   );
 }
 
-function NavigationButton({
-  children,
-  href,
-  icon,
-  disabled = false,
-}: {
-  children: React.ReactNode;
-  href?: string;
-  icon?: any;
-  disabled?: boolean;
-}) {
-  const buttonElement = (
-    <Button
-      css={css`
-        justify-content: space-between;
-        padding: var(--ax-space-20);
-        border-radius: 10px;
-        background: var(--ax-bg-default);
-        width: 100%;
-      `}
-      disabled={disabled}
-      icon={icon}
-      iconPosition="right"
-      variant="secondary"
-    >
-      <span
-        css={css`
-          display: flex;
-          width: 100%;
-          font-size: var(--ax-font-size-heading-small);
-          line-height: var(--ax-font-line-height-heading-small);
-        `}
-      >
-        {children}
-      </span>
-    </Button>
-  );
-
-  if (!!href && !disabled) {
-    return (
-      <SmartLink
-        css={css`
-          width: 100%;
-
-          :hover {
-            width: 100%;
-          }
-        `}
-        href={href}
-      >
-        {buttonElement}
-      </SmartLink>
-    );
-  }
-
-  return <>{buttonElement}</>;
+function EndringsforslagSection() {
+  return <OrgEndringForslag />;
 }
 
-function ExternalLinkCard({
-  children,
-  description,
-  href,
-}: {
-  children: React.ReactNode;
-  description: string;
-  href: string;
-}) {
-  return (
-    <LinkCard
-      css={css`
-        background: var(--ax-bg-accent-soft);
-      `}
-    >
-      <LinkCard.Title>
-        <LinkCard.Anchor href={href} rel="noopener noreferrer" target="_blank">
-          {children}
-        </LinkCard.Anchor>
-      </LinkCard.Title>
-      <LinkCard.Description>{description}</LinkCard.Description>
-    </LinkCard>
-  );
-}
-
-function MineOrgEnheterSeksjon() {
+function MineOrgEnheterSection() {
   const hasAdminAccess = useHasAdminAccess();
   const hasAdminReadOnlyAccess = useHasAdminReadOnlyAccess();
 
@@ -323,6 +252,89 @@ function MineOrgEnheterSeksjon() {
 
       <MineOrgEnheter toppnodeIder={toppnodeIder} />
     </VStack>
+  );
+}
+
+function NavigationButton({
+  children,
+  href,
+  icon,
+  disabled = false,
+}: {
+  children: React.ReactNode;
+  href?: string;
+  icon?: any;
+  disabled?: boolean;
+}) {
+  const buttonElement = (
+    <Button
+      css={css`
+        justify-content: space-between;
+        padding: var(--ax-space-20);
+        border-radius: 10px;
+        background: var(--ax-bg-default);
+        width: 100%;
+      `}
+      disabled={disabled}
+      icon={icon}
+      iconPosition="right"
+      variant="secondary"
+    >
+      <span
+        css={css`
+          display: flex;
+          width: 100%;
+          font-size: var(--ax-font-size-heading-small);
+          line-height: var(--ax-font-line-height-heading-small);
+        `}
+      >
+        {children}
+      </span>
+    </Button>
+  );
+
+  if (!!href && !disabled) {
+    return (
+      <SmartLink
+        css={css`
+          width: 100%;
+
+          :hover {
+            width: 100%;
+          }
+        `}
+        href={href}
+      >
+        {buttonElement}
+      </SmartLink>
+    );
+  }
+
+  return <>{buttonElement}</>;
+}
+
+function ExternalLinkCard({
+  children,
+  description,
+  href,
+}: {
+  children: React.ReactNode;
+  description: string;
+  href: string;
+}) {
+  return (
+    <LinkCard
+      css={css`
+        background: var(--ax-bg-accent-soft);
+      `}
+    >
+      <LinkCard.Title>
+        <LinkCard.Anchor href={href} rel="noopener noreferrer" target="_blank">
+          {children}
+        </LinkCard.Anchor>
+      </LinkCard.Title>
+      <LinkCard.Description>{description}</LinkCard.Description>
+    </LinkCard>
   );
 }
 
@@ -470,6 +482,7 @@ function UtvidOrgEnhetKort({
                 label="Startdato"
                 value={formatDisplayDate(orgEnhet.gyldigFom)}
               />
+
               <LabelWithValue
                 label="Sluttdato"
                 value={formatDisplayDate(orgEnhet.gyldigTom)}
