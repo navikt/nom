@@ -1,7 +1,6 @@
 package no.nav.nom.apps.sfintegrasjon.graphql;
 
-import com.opencsv.bean.StatefulBeanToCsv;
-import com.opencsv.bean.StatefulBeanToCsvBuilder;
+import com.opencsv.CSVWriter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import no.nav.nom.contract.nom.TelefonType;
@@ -14,6 +13,10 @@ import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Objects;
+
+import static com.opencsv.ICSVWriter.DEFAULT_ESCAPE_CHARACTER;
+import static com.opencsv.ICSVWriter.DEFAULT_LINE_END;
+import static com.opencsv.ICSVWriter.DEFAULT_QUOTE_CHARACTER;
 
 @Slf4j
 @Service
@@ -42,9 +45,26 @@ public class GraphQLService {
 
         return outputStream -> {
             try (Writer writer = new OutputStreamWriter(outputStream, StandardCharsets.UTF_8)) {
-                StatefulBeanToCsv<NomRessursKontaktInfo> beanToCsv = new StatefulBeanToCsvBuilder<NomRessursKontaktInfo>(writer)
-                    .build();
-                beanToCsv.write(nomRessurKontaktInfos);
+                CSVWriter csvWriter = new CSVWriter(
+                    writer,
+                    ';',
+                    DEFAULT_QUOTE_CHARACTER,
+                    DEFAULT_ESCAPE_CHARACTER,
+                    DEFAULT_LINE_END
+                );
+                csvWriter.writeNext(new String[]{"navident", "epost", "telefonnummer", "telefontype"}, false);
+                for (NomRessursKontaktInfo kontaktInfo : nomRessurKontaktInfos) {
+                    csvWriter.writeNext(new String[]{
+                        Objects.toString(kontaktInfo.getNavident(), ""),
+                        Objects.toString(kontaktInfo.getEpost(), ""),
+                        Objects.toString(kontaktInfo.getTelefonnummer(), ""),
+                        Objects.toString(kontaktInfo.getTelefonType(), "")
+                    }, false);
+                }
+                csvWriter.flush();
+                if (csvWriter.getException() != null) {
+                    throw csvWriter.getException();
+                }
             } catch (Exception e) {
                 log.error("Feilet å generere CSV stream: {}", e.getMessage(), e);
                 throw new RuntimeException(e);

@@ -1,6 +1,7 @@
 package no.nav.nom.apps.sfintegrasjon.graphql;
 
-import com.opencsv.CSVReader;
+import com.opencsv.CSVParserBuilder;
+import com.opencsv.CSVReaderBuilder;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -19,9 +20,7 @@ import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBo
 import java.io.ByteArrayOutputStream;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
-import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -84,7 +83,7 @@ class NomGraphQLCsvTest {
         assertThat(response.getHeaders().getContentDisposition().getFilename())
             .isEqualTo("nom-ansatte-epost-og-telefon.csv");
         assertThat(readCsvRows(Objects.requireNonNull(response.getBody())))
-            .containsExactly(List.of("A000001", "00000002", "NAV_TJENESTE_TELEFON", "ansatt1@example.invalid"));
+            .containsExactly(List.of("A000001", "ansatt1@example.invalid", "00000002", "NAV_TJENESTE_TELEFON"));
     }
 
     @Test
@@ -125,10 +124,23 @@ class NomGraphQLCsvTest {
             """, MediaType.APPLICATION_JSON));
 
         assertThat(readCsvRows(graphQLService.buildCsvOfRessurs())).containsExactly(
-            List.of("A000002", "", "", "ansatt2@example.invalid"),
+            List.of("A000002", "ansatt2@example.invalid", "", ""),
             List.of("A000003", "", "", ""),
-            List.of("A000004", "00000004", "NAV_KONTOR_TELEFON", "")
+            List.of("A000004", "", "00000004", "NAV_KONTOR_TELEFON")
         );
+    }
+
+    @Test
+    @DisplayName("Uttrekk uten ansatte inneholder bare CSV-headeren")
+    void tomtUttrekkSkriverBareHeader() throws Exception {
+        expectGraphQlRequest().andRespond(withSuccess("""
+            {
+              "data": {"ressurser": []},
+              "errors": []
+            }
+            """, MediaType.APPLICATION_JSON));
+
+        assertThat(readCsvRows(graphQLService.buildCsvOfRessurs())).isEmpty();
     }
 
     @Test
@@ -176,21 +188,22 @@ class NomGraphQLCsvTest {
     private List<List<String>> readCsvRows(StreamingResponseBody body) throws Exception {
         var output = new ByteArrayOutputStream();
         body.writeTo(output);
+        var csv = output.toString(StandardCharsets.UTF_8);
+        assertThat(csv).startsWith("navident;epost;telefonnummer;telefontype\n");
 
-        try (var reader = new CSVReader(new StringReader(output.toString(StandardCharsets.UTF_8)))) {
+        try (var reader = new CSVReaderBuilder(new StringReader(csv))
+            .withCSVParser(new CSVParserBuilder().withSeparator(';').build())
+            .build()) {
             var lines = reader.readAll();
             assertThat(lines).isNotEmpty();
-            var columns = Arrays.stream(lines.getFirst())
-                .map(column -> column.toLowerCase(Locale.ROOT))
-                .toList();
-            assertThat(columns).containsExactlyInAnyOrder("navident", "telefonnummer", "telefontype", "epost");
+            assertThat(lines.getFirst()).containsExactly("navident", "epost", "telefonnummer", "telefontype");
 
             return lines.stream().skip(1)
                 .map(line -> List.of(
-                    line[columns.indexOf("navident")],
-                    line[columns.indexOf("telefonnummer")],
-                    line[columns.indexOf("telefontype")],
-                    line[columns.indexOf("epost")]
+                    line[0],
+                    line[1],
+                    line[2],
+                    line[3]
                 ))
                 .toList();
         }
