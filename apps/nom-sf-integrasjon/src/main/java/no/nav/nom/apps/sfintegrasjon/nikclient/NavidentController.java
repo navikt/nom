@@ -3,7 +3,6 @@ package no.nav.nom.apps.sfintegrasjon.nikclient;
 import io.getunleash.Unleash;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
@@ -37,9 +36,7 @@ public class NavidentController {
         description = "Create a navident in NIK, ",
         security = @SecurityRequirement(name = OpenApiConfig.BEARER_TOKEN)
     )
-    @ApiResponses({
-        @ApiResponse(responseCode = "201", description = "Created")
-    })
+    @ApiResponse(responseCode = "201", description = "Created")
     @PostMapping("/create")
     public ResponseEntity<OpprettNavidentResponse> opprettNavident(@RequestBody OpprettNavidentRequest request) {
         if (unleash.isEnabled("nom-sf-integrasjon.navident-create")) {
