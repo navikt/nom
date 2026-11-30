@@ -265,11 +265,13 @@ export function UtvidKort({
   heading,
   subHeading,
   children,
+  tags,
 }: {
   defaultOpen?: boolean;
   heading: string | ReactNode;
   subHeading?: string | ReactNode;
   children: ReactNode;
+  tags?: ReactNode;
 }) {
   const [expanded, setExpanded] = useState(defaultOpen);
 
@@ -316,17 +318,27 @@ export function UtvidKort({
             {subHeading && <BodyShort>{subHeading}</BodyShort>}
           </div>
 
-          <Button
-            icon={expanded ? <ChevronUpIcon /> : <ChevronDownIcon />}
-            iconPosition="right"
+          <div
             css={css`
+              display: flex;
+              align-items: center;
               height: fit-content;
-              align-self: center;
             `}
-            onClick={() => setExpanded(!expanded)}
-            type="button"
-            variant="tertiary"
-          />
+          >
+            <VStack gap="space-2">{tags}</VStack>
+
+            <Button
+              icon={expanded ? <ChevronUpIcon /> : <ChevronDownIcon />}
+              iconPosition="right"
+              css={css`
+                height: fit-content;
+                align-self: center;
+              `}
+              onClick={() => setExpanded(!expanded)}
+              type="button"
+              variant="tertiary"
+            />
+          </div>
         </div>
       </div>
 
