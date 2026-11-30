@@ -3,11 +3,15 @@ import { UtvidKort } from "~/pages/OrganizationMastering/Common/CommonComponents
 export function OrgEndringForslag() {
   return (
     <UtvidKort
-      heading={
+      heading={"Test"}
+      defaultOpen
+      subHeading={
         <>
-          <b>Test</b> <i>test2</i>
+          Leder: <b>Testperson</b>
         </>
       }
-    />
+    >
+      <div>Test123</div>
+    </UtvidKort>
   );
 }

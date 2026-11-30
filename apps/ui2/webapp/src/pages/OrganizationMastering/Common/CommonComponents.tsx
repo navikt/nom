@@ -1,4 +1,5 @@
 import { css } from "@emotion/react";
+import { ChevronDownIcon, ChevronUpIcon } from "@navikt/aksel-icons";
 import {
   Alert,
   BodyShort,
@@ -8,7 +9,8 @@ import {
   VStack,
 } from "@navikt/ds-react";
 import { useQuery } from "@tanstack/react-query";
-import React, { ReactNode, useState } from "react";
+import type { ReactNode } from "react";
+import React, { useState } from "react";
 import {
   type FieldError,
   useController,
@@ -16,6 +18,7 @@ import {
 } from "react-hook-form";
 
 import { getAlleKostnadssteder } from "~/api/react-query-endpoints";
+import { Divider } from "~/components/Divider";
 import { EnhetKontekstInfo } from "~/components/EnhetKontekstInfo";
 import {
   BasicSelect,
@@ -31,8 +34,6 @@ import {
   type OrgEnhet,
   OrgEnhetsType,
 } from "~/types/api-models";
-import { ChevronDownIcon, ChevronUpIcon } from "@navikt/aksel-icons";
-import { Divider } from "~/components/Divider";
 
 export function OrgEnhetIkkeFunnet() {
   return <Alert variant="error">Organisasjonsenheten ble ikke funnet</Alert>;
@@ -262,11 +263,15 @@ export function NomNivaaSelect({
 export function UtvidKort({
   defaultOpen = false,
   heading,
+  subHeading,
+  children,
 }: {
   defaultOpen?: boolean;
   heading: string | ReactNode;
+  subHeading?: string | ReactNode;
+  children: ReactNode;
 }) {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(defaultOpen);
 
   return (
     <div
@@ -299,10 +304,16 @@ export function UtvidKort({
             justify-content: space-between;
           `}
         >
-          <div>
+          <div
+            css={css`
+              align-content: center;
+            `}
+          >
             <Heading level="3" size="medium">
               {heading}
             </Heading>
+
+            {subHeading && <BodyShort>{subHeading}</BodyShort>}
           </div>
 
           <Button
@@ -319,27 +330,22 @@ export function UtvidKort({
         </div>
       </div>
 
-      {expanded && (
+      <div
+        css={css`
+          padding: 0 var(--ax-space-24) var(--ax-space-16);
+          display: ${expanded ? "block" : "none"};
+        `}
+      >
+        <Divider noMargins />
+
         <div
           css={css`
-            padding: 0 var(--ax-space-24) var(--ax-space-16);
+            margin-top: var(--ax-space-16);
           `}
         >
-          <Divider noMargins />
-
-          <div
-            css={css`
-              margin-top: var(--ax-space-16);
-            `}
-          >
-            <VStack gap="space-16">
-              <div>Test1</div>
-
-              <div>Test2</div>
-            </VStack>
-          </div>
+          {children}
         </div>
-      )}
+      </div>
     </div>
   );
 }
