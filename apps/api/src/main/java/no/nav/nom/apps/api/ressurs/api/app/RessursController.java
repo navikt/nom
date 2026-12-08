@@ -2,9 +2,9 @@ package no.nav.nom.apps.api.ressurs.api.app;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.extern.slf4j.Slf4j;
 import no.nav.nom.apps.api.authorize.AuthResolver;
 import no.nav.nom.apps.api.common.SwaggerConfig;
 import no.nav.nom.apps.api.orgtilknytning.api.exceptions.InvalidOrgtilknytningTypeAndSektorCombinationException;
@@ -19,8 +19,6 @@ import no.nav.nom.apps.api.telefon.TelefonService;
 import no.nav.nom.apps.api.topicreader.ReadTopicRequest;
 import no.nav.nom.contract.nom.IdentType;
 import no.nav.nom.contract.nom.state.RessursState;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -46,11 +44,12 @@ import static java.util.Objects.isNull;
 import static no.nav.nom.apps.api.graphql.common.SecurityUtil.getAuthenticatedNavIdent;
 import static no.nav.nom.apps.api.graphql.common.SecurityUtil.getAuthenticatedRoller;
 
+@Slf4j
 @Tag(name = "Ressurs")
 @RestController
-@RequestMapping(value={"/app/ressurser"})
+@RequestMapping(value = {"/app/ressurser"})
 public class RessursController {
-    private final static Logger log = LoggerFactory.getLogger(RessursController.class);
+    public static final String CHANGED_FYSISK_BRUKERSTED_FOR_RESSURSER = "Successfully changed fysisk brukersted for ressurser";
 
     private final RessursRestService ressursRestService;
     private final RessursExcelGenerator ressursExcelGenerator;
@@ -74,9 +73,7 @@ public class RessursController {
         description = "Henter ressurser",
         security = @SecurityRequirement(name = SwaggerConfig.BEARER_TOKEN)
     )
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Ressurs"),
-    })
+    @ApiResponse(responseCode = "200", description = "Ressurs")
     public ResponseEntity<List<RessursState>> getRessurser(RessursFilter ressursFilter) {
         return ResponseEntity.ok(ressursRestService.findRessurser(ressursFilter));
     }
@@ -86,17 +83,15 @@ public class RessursController {
         description = "Oppretter ressurs eller returnerer det som allerede eksisterer",
         security = @SecurityRequirement(name = SwaggerConfig.BEARER_TOKEN)
     )
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Returns existing"),
-        @ApiResponse(responseCode = "201", description = "Created"),
-        @ApiResponse(responseCode = "403", description = "Feil scope")
-    })
+    @ApiResponse(responseCode = "200", description = "Returns existing")
+    @ApiResponse(responseCode = "201", description = "Created")
+    @ApiResponse(responseCode = "403", description = "Feil scope")
     @PreAuthorize(
         "hasAuthority('MUTATE_RESSURS') && hasAuthority('NOM_UI_APP')"
     )
     public ResponseEntity<OpprettRessursResponse> opprettRessurs(
-        @RequestBody OpprettRessursRequest request)
-    {
+        @RequestBody OpprettRessursRequest request
+    ) {
         validateKanOppretteRessurs(request.identType(), request.orgEnhetId());
         return ResponseEntity.ok(toResponse(ressursRestService.createRessursAndNotify(request)));
     }
@@ -106,16 +101,14 @@ public class RessursController {
         description = "Avvikler en ressurs ved å sette sluttdato",
         security = @SecurityRequirement(name = SwaggerConfig.BEARER_TOKEN)
     )
-    @ApiResponses({
-        @ApiResponse(responseCode = "200"),
-    })
+    @ApiResponse(responseCode = "200")
     @PreAuthorize(
         "hasAuthority('MUTATE_RESSURS') && hasAuthority('NOM_UI_APP')"
     )
     public ResponseEntity<StandardResponse> avvikleRessurs(
         @PathVariable String fid,
-        @RequestBody AvvikleRessursRequest request)
-    {
+        @RequestBody AvvikleRessursRequest request
+    ) {
         validateKanAvvikleRessurs(fid);
         ressursRestService.avvikleRessurs(fid, request);
         return ResponseEntity.ok(StandardResponse.builder().message("Ok").build());
@@ -126,9 +119,7 @@ public class RessursController {
         description = "Endrer navn for en ressurs",
         security = @SecurityRequirement(name = SwaggerConfig.BEARER_TOKEN)
     )
-    @ApiResponses({
-        @ApiResponse(responseCode = "200"),
-    })
+    @ApiResponse(responseCode = "200")
     @PreAuthorize(
         "hasAuthority('MUTATE_RESSURS') && hasAuthority('NOM_UI_APP')"
     )
@@ -146,9 +137,7 @@ public class RessursController {
         description = "Endrer primaryTelefonnummer for en ressurs",
         security = @SecurityRequirement(name = SwaggerConfig.BEARER_TOKEN)
     )
-    @ApiResponses({
-        @ApiResponse(responseCode = "200"),
-    })
+    @ApiResponse(responseCode = "200")
     @PreAuthorize(
         "hasAuthority('NOM_UI_APP')"
     )
@@ -167,9 +156,7 @@ public class RessursController {
         description = "Henter prioritert telefonnummer for ressursen",
         security = @SecurityRequirement(name = SwaggerConfig.BEARER_TOKEN)
     )
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Telefonnummer"),
-    })
+    @ApiResponse(responseCode = "200", description = "Telefonnummer")
     public ResponseEntity<String> getTelefonnummer(
         @PathVariable String navident
     ) {
@@ -181,12 +168,10 @@ public class RessursController {
         description = "Henter ressurs med navident",
         security = @SecurityRequirement(name = SwaggerConfig.BEARER_TOKEN)
     )
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Ressurs"),
-    })
+    @ApiResponse(responseCode = "200", description = "Ressurs")
     public ResponseEntity<Ressurs> getRessursByNavident(
         @PathVariable String navident
-    ){
+    ) {
         var ressurs = ressursRestService.findRessursByNavident(navident);
 
         return ResponseEntity.ok(ressurs);
@@ -197,11 +182,10 @@ public class RessursController {
         description = "Henter ressurs med fid",
         security = @SecurityRequirement(name = SwaggerConfig.BEARER_TOKEN)
     )
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Ressurs"),
-    })
+    @ApiResponse(responseCode = "200", description = "Ressurs")
     public ResponseEntity<Ressurs> getRessursByFid(
-        @PathVariable String fid) {
+        @PathVariable String fid
+    ) {
         var ressurs = ressursRestService.findRessursByFid(fid);
 
         return ResponseEntity.ok(ressurs);
@@ -212,10 +196,8 @@ public class RessursController {
         description = "Henter ressurser med liste av navident",
         security = @SecurityRequirement(name = SwaggerConfig.BEARER_TOKEN)
     )
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "List of Ressurs if found or empty list"),
-    })
-    public List<Ressurs> getRessursByListNavident(@Valid @RequestBody List<String> navidentList){
+    @ApiResponse(responseCode = "200", description = "List of Ressurs if found or empty list")
+    public List<Ressurs> getRessursByListNavident(@Valid @RequestBody List<String> navidentList) {
         return ressursRestService.findRessurserByNavident(navidentList);
     }
 
@@ -224,15 +206,12 @@ public class RessursController {
         description = "Genererer regneark med oversikt over ressurser for liste av navidenter",
         security = @SecurityRequirement(name = SwaggerConfig.BEARER_TOKEN)
     )
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Exported file"),
-    })
+    @ApiResponse(responseCode = "200", description = "Exported file")
     public void getRessursByListNavidentExport(HttpServletResponse response, @Valid @RequestBody ExcelExportRequest excelExportRequest) throws IOException {
         try {
             var navidenter = excelExportRequest.navidenter();
-            var ressurser = ressursRestService.findRessurserByNavident(navidenter);
             response.setHeader(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=ressurser.xlsx");
-            ressursExcelGenerator.generate(response, ressurser, navidenter, excelExportRequest.topOrgEnhetId());
+            ressursExcelGenerator.generate(response, navidenter, excelExportRequest.topOrgEnhetId());
         } catch (Exception e) {
             log.error("Failed to generate export file", e);
             response.sendError(500);
@@ -245,7 +224,7 @@ public class RessursController {
         security = @SecurityRequirement(name = SwaggerConfig.BEARER_TOKEN)
     )
     @PreAuthorize("hasAuthority('ADMIN')")
-    public ResponseEntity<List<JsonNode>> readRessursTopic(@Valid ReadTopicRequest request){
+    public ResponseEntity<List<JsonNode>> readRessursTopic(@Valid ReadTopicRequest request) {
         return ResponseEntity.ok(ressursRestService.getRessursEvents(request));
     }
 
@@ -254,10 +233,8 @@ public class RessursController {
         description = "Henter ledere for en ressurs med navident",
         security = @SecurityRequirement(name = SwaggerConfig.BEARER_TOKEN)
     )
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "List of Ressurs if found or empty list"),
-    })
-    public List<RessursLeder> getRessursLedere(@PathVariable String navident){
+    @ApiResponse(responseCode = "200", description = "List of Ressurs if found or empty list")
+    public List<RessursLeder> getRessursLedere(@PathVariable String navident) {
         return ressursRestService.getLedereForRessurs(navident);
     }
 
@@ -283,9 +260,7 @@ public class RessursController {
         security = @SecurityRequirement(name = SwaggerConfig.BEARER_TOKEN)
 
     )
-    @ApiResponses({
-        @ApiResponse(responseCode = "200"),
-    })
+    @ApiResponse(responseCode = "200")
     @PreAuthorize(
         "hasAuthority('MUTATE_RESSURS') && hasAuthority('NOM_UI_APP')"
     )
@@ -304,10 +279,8 @@ public class RessursController {
         description = "Hent alle ressurser som har angitt fysisk brukersted som primære fysisk brukersted",
         security = @SecurityRequirement(name = SwaggerConfig.BEARER_TOKEN)
     )
-    @ApiResponses({
-        @ApiResponse(responseCode = "200"),
-        @ApiResponse(responseCode = "403"),
-    })
+    @ApiResponse(responseCode = "200")
+    @ApiResponse(responseCode = "403")
     @PreAuthorize("hasAuthority('ADMIN')")
     public ResponseEntity<List<RessursState>> getRessurserByFysiskbrukersted(
         @PathVariable String fysiskBrukerstedNr
@@ -320,10 +293,8 @@ public class RessursController {
         description = "Hent alle ressurser som har angitt fysisk brukersted i primaryFysiskBrukerstedNummer eller optionalFysiskBrukersteder på en av sine aktive orgtilknytninger",
         security = @SecurityRequirement(name = SwaggerConfig.BEARER_TOKEN)
     )
-    @ApiResponses({
-        @ApiResponse(responseCode = "200"),
-        @ApiResponse(responseCode = "403"),
-    })
+    @ApiResponse(responseCode = "200")
+    @ApiResponse(responseCode = "403")
     public ResponseEntity<List<RessurserByFysiskBrukerstedAndTilgangsenhetIdResponse>> getRessurserByFysiskbrukerstedIAktivOt(
         @RequestBody RessurserByFysiskBrukerstedAndTilgangsenhetIdRequest ressurserByFysiskBrukerstedAndTilgangsenhetIdRequest
     ) {
@@ -338,11 +309,12 @@ public class RessursController {
         description = "Genererer regneark med oversikt over alle ressurser som har angitt fysisk brukersted i primaryFysiskBrukerstedNummer eller optionalFysiskBrukersteder på en av sine aktive orgtilknytninger",
         security = @SecurityRequirement(name = SwaggerConfig.BEARER_TOKEN)
     )
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Exported file"),
-        @ApiResponse(responseCode = "403"),
-    })
-    public void getRessurserByFysiskbrukerstedIAktivOtExport(HttpServletResponse response,  @RequestBody RessurserByFysiskBrukerstedAndTilgangsenhetIdRequest request) throws IOException {
+    @ApiResponse(responseCode = "200", description = "Exported file")
+    @ApiResponse(responseCode = "403")
+    public void getRessurserByFysiskbrukerstedIAktivOtExport(
+        HttpServletResponse response,
+        @RequestBody RessurserByFysiskBrukerstedAndTilgangsenhetIdRequest request
+    ) throws IOException {
         try {
             if (isNull(request.fysiskBrukerstedNr()) && isNull(request.tilgangsenhetId())) {
                 response.sendError(HttpStatus.BAD_REQUEST.value(), "Både fysisk brukersted og tilgangsenhet ID kan ikke være null");
@@ -359,10 +331,8 @@ public class RessursController {
         description = "Hent alle ressurser som har aktiv DOl på angitt enhet og angitt fysisk brukersted som primære fysisk brukersted",
         security = @SecurityRequirement(name = SwaggerConfig.BEARER_TOKEN)
     )
-    @ApiResponses({
-        @ApiResponse(responseCode = "200"),
-        @ApiResponse(responseCode = "403"),
-    })
+    @ApiResponse(responseCode = "200")
+    @ApiResponse(responseCode = "403")
     @PreAuthorize("hasAuthority('ADMIN')")
     public ResponseEntity<List<RessursState>> getRessurserByEnhetAndFysiskbrukersted(
         @PathVariable String orgenhetId,
@@ -376,10 +346,8 @@ public class RessursController {
         description = "Flytt alle ressursers primære fysiske brukersted som har angitt fysisk brukersted som primære fysisk brukersted",
         security = @SecurityRequirement(name = SwaggerConfig.BEARER_TOKEN)
     )
-    @ApiResponses({
-        @ApiResponse(responseCode = "200"),
-        @ApiResponse(responseCode = "403"),
-    })
+    @ApiResponse(responseCode = "200")
+    @ApiResponse(responseCode = "403")
     @PreAuthorize("hasAuthority('ADMIN')")
     public ResponseEntity<StandardResponse> updateFysiskBrukerstedForRessurserByFysiskbrukersted(
         @PathVariable String fraFysiskBrukerstedNr,
@@ -392,7 +360,7 @@ public class RessursController {
 
         return ResponseEntity.ok(
             StandardResponse.builder()
-                .message(("Successfully changed fysisk brukersted for ressurser"))
+                .message(CHANGED_FYSISK_BRUKERSTED_FOR_RESSURSER)
                 .build()
         );
     }
@@ -402,10 +370,8 @@ public class RessursController {
         description = "Flytt alle ressursers primære fysiske brukersted som har aktiv DOl på angitt enhet og angitt fysisk brukersted som primære fysisk brukersted",
         security = @SecurityRequirement(name = SwaggerConfig.BEARER_TOKEN)
     )
-    @ApiResponses({
-        @ApiResponse(responseCode = "200"),
-        @ApiResponse(responseCode = "403"),
-    })
+    @ApiResponse(responseCode = "200")
+    @ApiResponse(responseCode = "403")
     @PreAuthorize("hasAuthority('ADMIN')")
     public ResponseEntity<StandardResponse> updateFysiskBrukerstedForRessurserByEnhetAndFysiskbrukersted(
         @PathVariable String orgenhetId,
@@ -420,7 +386,7 @@ public class RessursController {
 
         return ResponseEntity.ok(
             StandardResponse.builder()
-                .message(("Successfully changed fysisk brukersted for ressurser"))
+                .message(CHANGED_FYSISK_BRUKERSTED_FOR_RESSURSER)
                 .build()
         );
     }
@@ -430,10 +396,8 @@ public class RessursController {
         description = "Flytt angitte ressursers primære fysiske brukersted",
         security = @SecurityRequirement(name = SwaggerConfig.BEARER_TOKEN)
     )
-    @ApiResponses({
-        @ApiResponse(responseCode = "200"),
-        @ApiResponse(responseCode = "403"),
-    })
+    @ApiResponse(responseCode = "200")
+    @ApiResponse(responseCode = "403")
     @PreAuthorize("hasAuthority('ADMIN')")
     public ResponseEntity<StandardResponse> updateFysiskBrukerstedForRessurserByNavidentList(
         @RequestBody UpdatePrimaryFysiskBrukerstedForRessurserRequest request
@@ -445,7 +409,7 @@ public class RessursController {
 
         return ResponseEntity.ok(
             StandardResponse.builder()
-                .message(("Successfully changed fysisk brukersted for ressurser"))
+                .message(CHANGED_FYSISK_BRUKERSTED_FOR_RESSURSER)
                 .build()
         );
     }
@@ -455,9 +419,7 @@ public class RessursController {
         description = "Henter en ressurs remedyEnhet basert på DOL",
         security = @SecurityRequirement(name = SwaggerConfig.BEARER_TOKEN)
     )
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "remedyEnhet"),
-    })
+    @ApiResponse(responseCode = "200", description = "remedyEnhet")
     public ResponseEntity<String> getRemedyEnhet(
         @PathVariable String navident
     ) {
@@ -472,9 +434,7 @@ public class RessursController {
         description = "Henter en ressursens epost",
         security = @SecurityRequirement(name = SwaggerConfig.BEARER_TOKEN)
     )
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "epost"),
-    })
+    @ApiResponse(responseCode = "200", description = "epost")
     public ResponseEntity<String> getEpost(
         @PathVariable String navident
     ) {
@@ -486,8 +446,10 @@ public class RessursController {
 
     private void validateKanOppretteRessurs(IdentType identType, String orgEnhetId) {
         if (!ressursRestService.kanOppretteAngittRessurs(identType, orgEnhetId)) {
-            log.warn("{} med roller {} har ikke tilgang til å opprette ressurs for angitt orgenhet eller identtype - {} - {}, ",
-                getAuthenticatedNavIdent(), getAuthenticatedRoller(), orgEnhetId, identType);
+            log.warn(
+                "{} med roller {} har ikke tilgang til å opprette ressurs for angitt orgenhet eller identtype - {} - {}, ",
+                getAuthenticatedNavIdent(), getAuthenticatedRoller(), orgEnhetId, identType
+            );
             throw new AccessDeniedException("Ikke tilgang til å opprette ressurs for angitt orgenhet eller identtype");
         }
     }
@@ -504,8 +466,10 @@ public class RessursController {
 
     private void validateKanEndreRessurs(String navident, RessursState ressurs) {
         if (!ressursRestService.innloggetBrukerKanEndreEllerAvvikleAngittRessurs(ressurs.identType(), ressurs.navident())) {
-            log.warn("{} med roller {} har ikke tilgang til å redigere ressurs - {} - {}, ",
-                getAuthenticatedNavIdent(), getAuthenticatedRoller(), navident, ressurs.identType());
+            log.warn(
+                "{} med roller {} har ikke tilgang til å redigere ressurs - {} - {}, ",
+                getAuthenticatedNavIdent(), getAuthenticatedRoller(), navident, ressurs.identType()
+            );
             throw new AccessDeniedException("Ikke tilgang til å redigere ressurs");
         }
     }
@@ -519,29 +483,35 @@ public class RessursController {
     private void validateKanAvvikleRessurs(String fid) {
         RessursState ressurs = ressursRestService.findRessursByFid(fid).state();
         if (!ressursRestService.innloggetBrukerKanEndreEllerAvvikleAngittRessurs(ressurs.identType(), ressurs.navident())) {
-            log.warn("{} med roller {} har ikke tilgang til å avvikle ressurs - {} - {}, ",
-                getAuthenticatedNavIdent(), getAuthenticatedRoller(), fid, ressurs.identType());
+            log.warn(
+                "{} med roller {} har ikke tilgang til å avvikle ressurs - {} - {}, ",
+                getAuthenticatedNavIdent(), getAuthenticatedRoller(), fid, ressurs.identType()
+            );
             throw new AccessDeniedException("Ikke tilgang til å avvikle ressurs");
         }
     }
 
-    @ExceptionHandler({
-        IllegalArgumentException.class,
-        NoSuchElementException.class,
-        NomMasteredException.class,
-        InvalidSektorException.class,
-        InvalidOrgtilknytningTypeAndSektorCombinationException.class,
-        ResponseStatusException.class
-    })
+    @ExceptionHandler(
+        {
+            IllegalArgumentException.class,
+            NoSuchElementException.class,
+            NomMasteredException.class,
+            InvalidSektorException.class,
+            InvalidOrgtilknytningTypeAndSektorCombinationException.class,
+            ResponseStatusException.class
+        }
+    )
     public ResponseEntity<StandardResponse> handleBadRequest(RuntimeException exception) {
         return ResponseEntity
             .status(HttpStatus.BAD_REQUEST)
             .body(StandardResponse.builder().message(exception.getMessage()).build());
     }
 
-    @ExceptionHandler({
-        AccessDeniedException.class,
-    })
+    @ExceptionHandler(
+        {
+            AccessDeniedException.class,
+        }
+    )
     public ResponseEntity<StandardResponse> handleForbidden(RuntimeException exception) {
         return ResponseEntity
             .status(HttpStatus.FORBIDDEN)
@@ -557,18 +527,22 @@ public class RessursController {
             .body(StandardResponse.builder().message(exception.getMessage()).build());
     }
 
-    @ExceptionHandler({
-        DuplicateRessursException.class,
-    })
+    @ExceptionHandler(
+        {
+            DuplicateRessursException.class,
+        }
+    )
     public ResponseEntity<StandardResponse> handleConflict(RuntimeException exception) {
         return ResponseEntity
             .status(HttpStatus.CONFLICT)
             .body(StandardResponse.builder().message(exception.getMessage()).build());
     }
 
-    @ExceptionHandler({
-        IllegalStateException.class
-    })
+    @ExceptionHandler(
+        {
+            IllegalStateException.class
+        }
+    )
     public ResponseEntity<StandardResponse> handleServerError(RuntimeException exception) {
         return ResponseEntity
             .status(HttpStatus.INTERNAL_SERVER_ERROR)
