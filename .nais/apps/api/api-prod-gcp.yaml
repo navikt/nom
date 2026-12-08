@@ -321,6 +321,9 @@ spec:
         - application: dolly-auth-local
           namespace: dolly
           cluster: dev-gcp
+        - application: unntaksvurdering
+          namespace: aap
+          cluster: prod-gcp
     outbound:
       rules:
         - application: nav-ident
