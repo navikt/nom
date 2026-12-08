@@ -318,6 +318,9 @@ spec:
         - name: dolly-fasade
           namespace: dolly
           cluster: dev-gcp
+        - application: dolly-auth-local
+          namespace: dolly
+          cluster: dev-gcp
     outbound:
       rules:
         - application: nav-ident
