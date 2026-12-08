@@ -315,7 +315,7 @@ spec:
         - application: dolly-backend
           namespace: dolly
           cluster: dev-gcp
-        - name: dolly-fasade
+        - application: dolly-fasade
           namespace: dolly
           cluster: dev-gcp
         - application: dolly-auth-local
