@@ -109,7 +109,7 @@ jobs:
           MAVEN_PROJECT: ${{ inputs.maven-project }}
         run: mvn clean package --projects :"$MAVEN_PROJECT" --also-make -Dmaven.test.skip=true --batch-mode
       - name: Build and push Docker image
-        uses: nais/docker-build-push@6394144a53cad0332745f24a8302f5efaf81719a # ratchet:nais/docker-build-push@v1.0.0
+        uses: nais/docker-build-push@3e42fae6ac1ea2bd479af6e343f711cc0a47f6ef # ratchet:nais/docker-build-push@v1.0.1
         id: docker-push
         with:
           team: ${{ inputs.nais-team }}
@@ -173,7 +173,7 @@ jobs:
           team: ${{ inputs.nais-team }}
       - name: Generate SBOM, attest and sign image
         id: attest-sign
-        uses: nais/attest-sign@7e00e8439c266ec6d28b7f429d607e35e20acf6f # ratchet:nais/attest-sign@v2.1.7
+        uses: nais/attest-sign@bd2c77d4b9823efbb63458e643ea4d5acab15734 # ratchet:nais/attest-sign@v2.1.9
         with:
           image_ref: ${{needs.build-app-docker.outputs.image}}
 
