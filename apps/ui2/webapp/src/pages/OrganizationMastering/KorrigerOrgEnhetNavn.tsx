@@ -184,9 +184,11 @@ function KorrigerOrgEnhetNavnForm({
         }
         heading="Bekreft navneendring på organisasjonsenhet"
       />,
-    ).then(() => {
-      korrigerOrgEnhetNavnMutation.mutate(request);
-    });
+    )
+      .then(() => {
+        korrigerOrgEnhetNavnMutation.mutate(request);
+      })
+      .catch(() => {});
   };
 
   const mutateError =

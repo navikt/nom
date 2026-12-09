@@ -1,4 +1,5 @@
 import { UtvidKort } from "~/pages/OrganizationMastering/Common/CommonComponents";
+import { Tag } from "@navikt/ds-react";
 
 export function OrgEndringForslag() {
   return (
@@ -10,6 +11,7 @@ export function OrgEndringForslag() {
           Sendt inn av: <b>Testperson</b>
         </>
       }
+      tags={<Tag variant="neutral">Utkast</Tag>}
     >
       <div>Test123</div>
     </UtvidKort>

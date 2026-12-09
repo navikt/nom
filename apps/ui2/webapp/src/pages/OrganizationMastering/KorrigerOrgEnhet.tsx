@@ -216,9 +216,11 @@ function KorrigerOrgEnhetForm({
         content={<KorrigerOrgEnhetModalContent orgEnhet={orgEnhet} />}
         heading="Bekreft endring på organisasjonsenhet"
       />,
-    ).then(() => {
-      endreOrgEnhetInformasjonMutation.mutate(request);
-    });
+    )
+      .then(() => {
+        endreOrgEnhetInformasjonMutation.mutate(request);
+      })
+      .catch(() => {});
   };
 
   const mutateError =

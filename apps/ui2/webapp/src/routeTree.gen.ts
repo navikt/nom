@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AvsluttOrganisasjonsenhetRouteImport } from './routes/avslutt-organisasjonsenhet'
 import { Route as EndreOverliggendeEnhetRouteImport } from './routes/endre-overliggende-enhet'
 import { Route as FysiskBrukerstedTabellRouteImport } from './routes/fysisk-brukersted-tabell'
+import { Route as GodkjennEndringOrganisasjonsenhetRouteImport } from './routes/godkjenn-endring-organisasjonsenhet'
 import { Route as KorrigerLederOrganisasjonsenhetRouteImport } from './routes/korriger-leder-organisasjonsenhet'
 import { Route as KorrigerNavnOrganisasjonsenhetRouteImport } from './routes/korriger-navn-organisasjonsenhet'
 import { Route as KorrigerOrganisasjonsenhetRouteImport } from './routes/korriger-organisasjonsenhet'
@@ -55,6 +56,12 @@ const FysiskBrukerstedTabellRoute = FysiskBrukerstedTabellRouteImport.update({
   path: '/fysisk-brukersted-tabell',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GodkjennEndringOrganisasjonsenhetRoute =
+  GodkjennEndringOrganisasjonsenhetRouteImport.update({
+    id: '/godkjenn-endring-organisasjonsenhet',
+    path: '/godkjenn-endring-organisasjonsenhet',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const KorrigerLederOrganisasjonsenhetRoute =
   KorrigerLederOrganisasjonsenhetRouteImport.update({
     id: '/korriger-leder-organisasjonsenhet',
@@ -167,6 +174,7 @@ export interface FileRoutesByFullPath {
   '/avslutt-organisasjonsenhet': typeof AvsluttOrganisasjonsenhetRoute
   '/endre-overliggende-enhet': typeof EndreOverliggendeEnhetRoute
   '/fysisk-brukersted-tabell': typeof FysiskBrukerstedTabellRoute
+  '/godkjenn-endring-organisasjonsenhet': typeof GodkjennEndringOrganisasjonsenhetRoute
   '/korriger-leder-organisasjonsenhet': typeof KorrigerLederOrganisasjonsenhetRoute
   '/korriger-navn-organisasjonsenhet': typeof KorrigerNavnOrganisasjonsenhetRoute
   '/korriger-organisasjonsenhet': typeof KorrigerOrganisasjonsenhetRoute
@@ -193,6 +201,7 @@ export interface FileRoutesByTo {
   '/avslutt-organisasjonsenhet': typeof AvsluttOrganisasjonsenhetRoute
   '/endre-overliggende-enhet': typeof EndreOverliggendeEnhetRoute
   '/fysisk-brukersted-tabell': typeof FysiskBrukerstedTabellRoute
+  '/godkjenn-endring-organisasjonsenhet': typeof GodkjennEndringOrganisasjonsenhetRoute
   '/korriger-leder-organisasjonsenhet': typeof KorrigerLederOrganisasjonsenhetRoute
   '/korriger-navn-organisasjonsenhet': typeof KorrigerNavnOrganisasjonsenhetRoute
   '/korriger-organisasjonsenhet': typeof KorrigerOrganisasjonsenhetRoute
@@ -220,6 +229,7 @@ export interface FileRoutesById {
   '/avslutt-organisasjonsenhet': typeof AvsluttOrganisasjonsenhetRoute
   '/endre-overliggende-enhet': typeof EndreOverliggendeEnhetRoute
   '/fysisk-brukersted-tabell': typeof FysiskBrukerstedTabellRoute
+  '/godkjenn-endring-organisasjonsenhet': typeof GodkjennEndringOrganisasjonsenhetRoute
   '/korriger-leder-organisasjonsenhet': typeof KorrigerLederOrganisasjonsenhetRoute
   '/korriger-navn-organisasjonsenhet': typeof KorrigerNavnOrganisasjonsenhetRoute
   '/korriger-organisasjonsenhet': typeof KorrigerOrganisasjonsenhetRoute
@@ -248,6 +258,7 @@ export interface FileRouteTypes {
     | '/avslutt-organisasjonsenhet'
     | '/endre-overliggende-enhet'
     | '/fysisk-brukersted-tabell'
+    | '/godkjenn-endring-organisasjonsenhet'
     | '/korriger-leder-organisasjonsenhet'
     | '/korriger-navn-organisasjonsenhet'
     | '/korriger-organisasjonsenhet'
@@ -274,6 +285,7 @@ export interface FileRouteTypes {
     | '/avslutt-organisasjonsenhet'
     | '/endre-overliggende-enhet'
     | '/fysisk-brukersted-tabell'
+    | '/godkjenn-endring-organisasjonsenhet'
     | '/korriger-leder-organisasjonsenhet'
     | '/korriger-navn-organisasjonsenhet'
     | '/korriger-organisasjonsenhet'
@@ -300,6 +312,7 @@ export interface FileRouteTypes {
     | '/avslutt-organisasjonsenhet'
     | '/endre-overliggende-enhet'
     | '/fysisk-brukersted-tabell'
+    | '/godkjenn-endring-organisasjonsenhet'
     | '/korriger-leder-organisasjonsenhet'
     | '/korriger-navn-organisasjonsenhet'
     | '/korriger-organisasjonsenhet'
@@ -327,6 +340,7 @@ export interface RootRouteChildren {
   AvsluttOrganisasjonsenhetRoute: typeof AvsluttOrganisasjonsenhetRoute
   EndreOverliggendeEnhetRoute: typeof EndreOverliggendeEnhetRoute
   FysiskBrukerstedTabellRoute: typeof FysiskBrukerstedTabellRoute
+  GodkjennEndringOrganisasjonsenhetRoute: typeof GodkjennEndringOrganisasjonsenhetRoute
   KorrigerLederOrganisasjonsenhetRoute: typeof KorrigerLederOrganisasjonsenhetRoute
   KorrigerNavnOrganisasjonsenhetRoute: typeof KorrigerNavnOrganisasjonsenhetRoute
   KorrigerOrganisasjonsenhetRoute: typeof KorrigerOrganisasjonsenhetRoute
@@ -376,6 +390,13 @@ declare module '@tanstack/react-router' {
       path: '/fysisk-brukersted-tabell'
       fullPath: '/fysisk-brukersted-tabell'
       preLoaderRoute: typeof FysiskBrukerstedTabellRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/godkjenn-endring-organisasjonsenhet': {
+      id: '/godkjenn-endring-organisasjonsenhet'
+      path: '/godkjenn-endring-organisasjonsenhet'
+      fullPath: '/godkjenn-endring-organisasjonsenhet'
+      preLoaderRoute: typeof GodkjennEndringOrganisasjonsenhetRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/korriger-leder-organisasjonsenhet': {
@@ -538,6 +559,8 @@ const rootRouteChildren: RootRouteChildren = {
   AvsluttOrganisasjonsenhetRoute: AvsluttOrganisasjonsenhetRoute,
   EndreOverliggendeEnhetRoute: EndreOverliggendeEnhetRoute,
   FysiskBrukerstedTabellRoute: FysiskBrukerstedTabellRoute,
+  GodkjennEndringOrganisasjonsenhetRoute:
+    GodkjennEndringOrganisasjonsenhetRoute,
   KorrigerLederOrganisasjonsenhetRoute: KorrigerLederOrganisasjonsenhetRoute,
   KorrigerNavnOrganisasjonsenhetRoute: KorrigerNavnOrganisasjonsenhetRoute,
   KorrigerOrganisasjonsenhetRoute: KorrigerOrganisasjonsenhetRoute,

@@ -39,6 +39,10 @@ export function OrgEnhetIkkeFunnet() {
   return <Alert variant="error">Organisasjonsenheten ble ikke funnet</Alert>;
 }
 
+export function RessursIkkeFunnet() {
+  return <Alert variant="error">Ressursen ble ikke funnet</Alert>;
+}
+
 export function IkkeTilgangRedigering() {
   return (
     <Alert variant="error">
@@ -257,6 +261,24 @@ export function NomNivaaSelect({
         </option>
       ))}
     </Select>
+  );
+}
+
+export function ShadowDialogueBox({ children }: { children: ReactNode }) {
+  return (
+    <div
+      css={css`
+        padding: var(--ax-space-16) var(--ax-space-20);
+        border-radius: var(--ax-radius-12);
+        border: 1px solid var(--ax-border-neutral-subtleA);
+        box-shadow:
+          0 1px 1px 0 #0000000f,
+          0 1px 3px -1px #00000026,
+          0 4px 6px 0 #00000026;
+      `}
+    >
+      {children}
+    </div>
   );
 }
 

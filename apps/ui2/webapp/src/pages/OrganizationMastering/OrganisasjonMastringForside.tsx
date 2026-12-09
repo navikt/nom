@@ -86,7 +86,7 @@ export const OrganisasjonMastringForside = () => {
 
           {/*<ExternalLinkCardsSection />*/}
 
-          <EndringsforslagSection />
+          {hasAdminAccess && <EndringsforslagSection />}
 
           <MineOrgEnheterSection />
         </VStack>

@@ -233,9 +233,11 @@ function KorrigerOrgEnhetLederForm({
         }
         heading="Bekreft lederendring"
       />,
-    ).then(() => {
-      opprettOrgEnhetLederMutation.mutate(request);
-    });
+    )
+      .then(() => {
+        opprettOrgEnhetLederMutation.mutate(request);
+      })
+      .catch(() => {});
   };
 
   const mutateError =
