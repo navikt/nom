@@ -94,13 +94,15 @@ public class NomRemedyIntegrasjonListenerEmbeddedTest {
     @MockitoBean
     private Unleash unleash;
 
+    private static final String PAUSE_TOGGLE = "nom.remedy-integrasjon.pause-innlesing-av-state";
+
     @BeforeEach
     void setUp() {
         when(nomStateRessursListener.hasReadToEndOnStartup()).thenReturn(true);
         when(nomStateOrgtilknytningListener.hasReadToEndOnStartup()).thenReturn(true);
         when(nomStateMasteredRessursListener.hasReadToEndOnStartup()).thenReturn(true);
         when(leaderElection.isLeader()).thenReturn(true);
-        when(unleash.isEnabled(any())).thenReturn(true);
+        when(unleash.isEnabled(PAUSE_TOGGLE, true)).thenReturn(false);
     }
 
     @Test
