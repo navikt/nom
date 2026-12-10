@@ -6,7 +6,6 @@ import no.nav.nom.libs.state.orgtilknytning.NomStateOrgtilknytningListener;
 import no.nav.nom.libs.state.ressurs.NomStateRessursListener;
 import no.nav.nom.libs.state.ressurs.mastered.MasteredRessursStateRepository;
 import no.nav.nom.libs.state.ressurs.mastered.NomStateMasteredRessursListener;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -42,11 +41,6 @@ public class NomRemedyIntegrasjonKafkaListenerTest {
     @InjectMocks
     private NomRemedyIntegrasjonKafkaListener nomRemedyIntegrasjonKafkaListener;
 
-    @BeforeEach
-    void setUp() {
-
-    }
-
     @Test
     @DisplayName("Test that ressursStateListener saves ressursState")
     void test_that_ressursStateListener_saves_ressursState() {
@@ -61,18 +55,6 @@ public class NomRemedyIntegrasjonKafkaListenerTest {
         doReturn(List.of())
             .when(aggregateStateRepository)
             .findByStateFid(ressursState.fid());
-
-        doReturn(true)
-            .when(nomStateRessursListener)
-            .hasReadToEndOnStartup();
-
-        doReturn(true)
-            .when(nomStateOrgtilknytningListener)
-            .hasReadToEndOnStartup();
-
-        doReturn(true)
-            .when(nomStateMasteredRessursListener)
-            .hasReadToEndOnStartup();
 
         // When
         nomRemedyIntegrasjonKafkaListener.ressursStateListener(ressursState, ressursState.fid());
@@ -104,18 +86,6 @@ public class NomRemedyIntegrasjonKafkaListenerTest {
         doReturn(List.of(aggregateState))
             .when(aggregateStateRepository)
             .findByStateFid(orgtilknytningState.fid());
-
-        doReturn(true)
-            .when(nomStateRessursListener)
-            .hasReadToEndOnStartup();
-
-        doReturn(true)
-            .when(nomStateOrgtilknytningListener)
-            .hasReadToEndOnStartup();
-
-        doReturn(true)
-            .when(nomStateMasteredRessursListener)
-            .hasReadToEndOnStartup();
 
         // When
         nomRemedyIntegrasjonKafkaListener.orgtilknytningStateListener(orgtilknytningState, orgtilknytningState.fid());

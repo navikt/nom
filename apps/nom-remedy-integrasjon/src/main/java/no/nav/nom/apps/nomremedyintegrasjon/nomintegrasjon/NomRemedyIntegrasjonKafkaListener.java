@@ -1,5 +1,7 @@
 package no.nav.nom.apps.nomremedyintegrasjon.nomintegrasjon;
 
+import io.getunleash.Unleash;
+import lombok.extern.slf4j.Slf4j;
 import no.nav.nom.apps.nomremedyintegrasjon.nomintegrasjon.repository.aggregatestate.AggregateState;
 import no.nav.nom.apps.nomremedyintegrasjon.nomintegrasjon.repository.aggregatestate.AggregateStateRepository;
 import no.nav.nom.contract.nom.state.OrgtilknytningState;
@@ -8,45 +10,98 @@ import no.nav.nom.libs.state.orgtilknytning.NomStateOrgtilknytningListener;
 import no.nav.nom.libs.state.ressurs.NomStateRessursListener;
 import no.nav.nom.libs.state.ressurs.mastered.MasteredRessursStateRepository;
 import no.nav.nom.libs.state.ressurs.mastered.NomStateMasteredRessursListener;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.kafka.config.KafkaListenerEndpointRegistry;
 import org.springframework.kafka.support.KafkaHeaders;
 import org.springframework.messaging.handler.annotation.Header;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Objects;
+import java.util.Set;
 
+@Slf4j
 @Service
 public class NomRemedyIntegrasjonKafkaListener {
-    private final static Logger log = LoggerFactory.getLogger(NomRemedyIntegrasjonKafkaListener.class);
     private final NomStateRessursListener nomStateRessursListener;
     private final NomStateOrgtilknytningListener nomStateOrgtilknytningListener;
     private final NomStateMasteredRessursListener nomStateMasteredRessursListener;
+    private final KafkaListenerEndpointRegistry registry;
     private final MasteredRessursStateRepository masteredRessursStateRepository;
     private final AggregateStateRepository aggregateStateRepository;
+    private final Unleash unleash;
+
+    private static final String PAUSE_TOGGLE = "nom.remedy-integrasjon.pause-innlesing-av-state";
+    private final Set<String> startedListeners = new HashSet<>();
+
+    @Value("${app.kafka.ressurs.auto-startup}")
+    private boolean ressursAutoStartup;
+
+    @Value("${app.kafka.orgtilknytning.auto-startup}")
+    private boolean orgtilknytningAutoStartup;
 
     public NomRemedyIntegrasjonKafkaListener(
         NomStateRessursListener nomStateRessursListener,
         NomStateOrgtilknytningListener nomStateOrgtilknytningListener,
         NomStateMasteredRessursListener nomStateMasteredRessursListener,
+        KafkaListenerEndpointRegistry registry,
         MasteredRessursStateRepository masteredRessursStateRepository,
-        AggregateStateRepository aggregateStateRepository
+        AggregateStateRepository aggregateStateRepository,
+        Unleash unleash
     ) {
         this.nomStateRessursListener = nomStateRessursListener;
         this.nomStateOrgtilknytningListener = nomStateOrgtilknytningListener;
         this.nomStateMasteredRessursListener = nomStateMasteredRessursListener;
+        this.registry = registry;
         this.masteredRessursStateRepository = masteredRessursStateRepository;
         this.aggregateStateRepository = aggregateStateRepository;
+        this.unleash = unleash;
+    }
+
+    @Scheduled(fixedDelay = 1_000)
+    void updateListeners() {
+        boolean pause = unleash.isEnabled(PAUSE_TOGGLE, true) || !isInitialStateReady();
+        log.debug("Unleash-toggle: {}, isInitialStateReady {}, Pause {}", unleash.isEnabled(PAUSE_TOGGLE, true), isInitialStateReady(), pause);
+
+        updateListener("remedy-ressurs-state", ressursAutoStartup, pause);
+        updateListener("remedy-orgtilknytning-state", orgtilknytningAutoStartup, pause);
+    }
+
+    private void updateListener(String id, boolean autoStartup, boolean pause) {
+        if (!autoStartup) {
+            return;
+        }
+
+        var container = Objects.requireNonNull(registry.getListenerContainer(id), id);
+
+        if (!pause && !startedListeners.contains(id)) {
+            container.start();
+            startedListeners.add(id);
+            return;
+        }
+
+        if (!container.isRunning() || container.isPauseRequested() == pause) {
+            return;
+        }
+
+        if (pause) {
+            container.pause();
+        } else {
+            container.resume();
+        }
     }
 
     @KafkaListener(
+        id = "remedy-ressurs-state",
         topics = "${app.kafka.ressurs.state-topic}",
-        autoStartup = "${app.kafka.ressurs.auto-startup}",
-        containerFactory = "nomRessursStateKafkaListenerContainerFactory"
+        autoStartup = "false",
+        containerFactory = "nomRessursStateKafkaListenerContainerFactory",
+        idIsGroup = false
     )
     public void ressursStateListener(RessursState ressursState, @Header(KafkaHeaders.RECEIVED_KEY) String key) {
-        waitForNomStates();
         log.info("Logget ressursStateFid: {}", key);
         var navident = ressursState.navident();
         if (isNomMastered(navident)) {
@@ -68,12 +123,13 @@ public class NomRemedyIntegrasjonKafkaListener {
     }
 
     @KafkaListener(
+        id = "remedy-orgtilknytning-state",
         topics = "${app.kafka.orgtilknytning.state-topic}",
-        autoStartup = "${app.kafka.orgtilknytning.auto-startup}",
-        containerFactory = "nomOrgtilknytningStateKafkaListenerContainerFactory"
+        autoStartup = "false",
+        containerFactory = "nomOrgtilknytningStateKafkaListenerContainerFactory",
+        idIsGroup = false
     )
     public void orgtilknytningStateListener(OrgtilknytningState orgtilknytningState, @Header(KafkaHeaders.RECEIVED_KEY) String key) {
-        waitForNomStates();
         log.info("Logget orgtilknytningStateFid: {}", key);
         var navident = orgtilknytningState.navident();
         if (isNomMastered(navident) && orgtilknytningState.erDagligOppfolging()) {
@@ -96,17 +152,7 @@ public class NomRemedyIntegrasjonKafkaListener {
         }
     }
 
-    private void waitForNomStates() {
-        while (!isInitialStateReady()) {
-            try {
-                Thread.sleep(1000);
-            } catch (InterruptedException e) {
-                log.error("Thread interrupted while waiting for NomStateMasteredRessursListener/NomStateRessursListener to read to end on startup", e);
-            }
-        }
-    }
-
-    private Boolean isNomMastered(String navident) {
+    private boolean isNomMastered(String navident) {
         return masteredRessursStateRepository.isMastered(navident);
     }
 
