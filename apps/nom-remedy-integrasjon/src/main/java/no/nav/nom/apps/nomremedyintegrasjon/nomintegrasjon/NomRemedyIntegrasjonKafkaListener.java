@@ -64,7 +64,7 @@ public class NomRemedyIntegrasjonKafkaListener {
     @Scheduled(fixedDelay = 1_000)
     void updateListeners() {
         boolean pause = unleash.isEnabled(PAUSE_TOGGLE, true) || !isInitialStateReady();
-        log.debug("Unleash-toggle: {}, isInitialStateReady {}, Pause {}", unleash.isEnabled(PAUSE_TOGGLE, true), isInitialStateReady(), pause);
+        log.info("Unleash-toggle: {}, isInitialStateReady {}, Pause {}", unleash.isEnabled(PAUSE_TOGGLE, true), isInitialStateReady(), pause);
 
         updateListener("remedy-ressurs-state", ressursAutoStartup, pause);
         updateListener("remedy-orgtilknytning-state", orgtilknytningAutoStartup, pause);
