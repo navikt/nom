@@ -64,7 +64,7 @@ public class TestSettService {
 
     @Transactional
     public TestSett opprett(TestSett.Data data) {
-        return testSettRepository.create(data, auditService.endring());
+        return testSettRepository.create(normaliser(data), auditService.endring());
     }
 
     public TestSett hent(long id) {
@@ -75,10 +75,17 @@ public class TestSettService {
         return testSettRepository.findAll();
     }
 
+    private static TestSett.Data normaliser(TestSett.Data data) {
+        if (data == null || data.navn() == null || data.navn().isBlank()) {
+            throw new IllegalArgumentException("Testsett må ha navn");
+        }
+        return new TestSett.Data(data.navn().trim(), data.beskrivelse());
+    }
+
     @Transactional
     public TestSett endre(long id, TestSett.Data data) {
         testSettPessimisticLocking.lockTestSett(id);
-        return testSettRepository.update(id, data, auditService.endring())
+        return testSettRepository.update(id, normaliser(data), auditService.endring())
             .orElseThrow(() -> new NoSuchElementException("Fant ikke testsett"));
     }
 

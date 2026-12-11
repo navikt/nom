@@ -36,6 +36,15 @@ class TestdataServiceTest extends RepositoryDomainTestBase {
     private TestSettPessimisticLocking testSettPessimisticLocking;
 
     @Test
+    void normalizesNameAndRejectsCaseInsensitiveDuplicate() {
+        var first = testSettService.opprett(new TestSett.Data("  Syntetisk sett  ", "first"));
+
+        assertThat(first.data().navn()).isEqualTo("Syntetisk sett");
+        assertThatThrownBy(() -> testSettService.opprett(new TestSett.Data("SYNTETISK SETT", "second")))
+            .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
     void readsCompleteSetAndUpdatesMetadataWithoutChangingCreationAudit() {
         setActor("synthetic-creator");
         var sett = testSettService.opprett(new TestSett.Data("Synthetic set", "description"));

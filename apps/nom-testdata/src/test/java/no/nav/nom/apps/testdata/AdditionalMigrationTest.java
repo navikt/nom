@@ -68,18 +68,21 @@ class AdditionalMigrationTest {
 
         assertThat(originalMessage.data().evtsrcMessage()).isEqualTo(rawMessage);
 
-        var secondMigration = Flyway.configure().dataSource(dataSource).load();
-        assertThat(secondMigration.migrate().migrationsExecuted).isEqualTo(1);
+        var remainingMigrations = Flyway.configure().dataSource(dataSource).load();
+        assertThat(remainingMigrations.migrate().migrationsExecuted).isEqualTo(2);
         assertThat(jdbcClient.sql(
                 "SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1")
-            .query(String.class).single()).isEqualTo("2");
-        secondMigration.validate();
+            .query(String.class).single()).isEqualTo("3");
+        remainingMigrations.validate();
 
         assertThat(countAdditionalTables(jdbcClient)).isEqualTo(8);
         assertThat(jdbcClient.sql(
                 "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = current_schema() AND table_type = 'BASE TABLE' AND table_name <> 'flyway_schema_history'")
             .query(Integer.class).single()).isEqualTo(11);
         assertThat(existingForeignKeys(jdbcClient)).isEqualTo(originalForeignKeys);
+        assertThat(jdbcClient.sql(
+                "SELECT COUNT(*) FROM pg_indexes WHERE schemaname = current_schema() AND indexname = 'uq_test_sett_normalized_navn'")
+            .query(Integer.class).single()).isEqualTo(1);
         assertThat(testSettRepository.findById(originalTestSett.id())).contains(originalTestSett);
         assertThat(stateRepository.findById(originalTestSett.id(), originalState.id())).contains(originalState);
         assertThat(msgRepository.findById(originalTestSett.id(), originalMessage.id())).contains(originalMessage);

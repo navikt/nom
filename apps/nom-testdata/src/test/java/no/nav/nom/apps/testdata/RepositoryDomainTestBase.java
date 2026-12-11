@@ -32,6 +32,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicLong;
 
 @Testcontainers
 @SpringBootTest(
@@ -46,6 +47,8 @@ import java.util.List;
 )
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 public abstract class RepositoryDomainTestBase {
+    private static final AtomicLong SET_SEQUENCE = new AtomicLong();
+
     @Container
     protected static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18");
 
@@ -116,7 +119,7 @@ public abstract class RepositoryDomainTestBase {
     }
 
     protected TestSett createSet() {
-        return testSettService.opprett(new TestSett.Data("synthetic set", null));
+        return testSettService.opprett(new TestSett.Data("synthetic set " + SET_SEQUENCE.incrementAndGet(), null));
     }
 
     protected void setActor(String ident) {
