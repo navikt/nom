@@ -64,6 +64,10 @@ spec:
   uses:
     postgres:
       - name: nom-testdata-db
+  gcp:
+    buckets:
+      - name: no-nav-org-nom-testdata-import
+        publicAccessPrevention: enforced
   accessPolicy:
     inbound:
       rules:
