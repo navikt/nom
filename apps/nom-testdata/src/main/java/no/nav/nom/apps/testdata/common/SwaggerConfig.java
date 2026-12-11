@@ -11,6 +11,8 @@ import org.springframework.context.annotation.Configuration;
 @Configuration(proxyBeanMethods = false)
 public class SwaggerConfig {
 
+    public static final String BEARER_TOKEN = "BearerAuth";
+
     @Bean
     OpenAPI testdataApi() {
         return new OpenAPI()

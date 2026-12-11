@@ -23,6 +23,7 @@ public class OrgenhetStateRepository {
         tilgangsenhet_id, kostnadssted_id,
         opprettet, opprettet_av, sist_endret, sist_endret_av
         """;
+    private static final int BULK_INSERT_CHUNK_SIZE = 3_000;
     private static final RowMapper<OrgenhetState> ROW_MAPPER = OrgenhetStateRepository::mapRow;
 
     private final JdbcClient jdbcClient;
@@ -149,6 +150,62 @@ public class OrgenhetStateRepository {
         return jdbcClient.sql("DELETE FROM orgenhet_state WHERE test_sett_id = :testSettId")
             .param("testSettId", testSettId)
             .update();
+    }
+
+    public long nextSortIndex(long testSettId) {
+        return jdbcClient.sql("SELECT COALESCE(MAX(sort_idx) + 1, 0) FROM orgenhet_state WHERE test_sett_id = :testSettId")
+            .param("testSettId", testSettId)
+            .query(Long.class)
+            .single();
+    }
+
+    public long countByTestSetId(long testSettId) {
+        return jdbcClient.sql("SELECT COUNT(*) FROM orgenhet_state WHERE test_sett_id = :testSettId")
+            .param("testSettId", testSettId)
+            .query(Long.class)
+            .single();
+    }
+
+    public void createAll(long testSettId, List<OrgenhetState.Data> data, long firstSortIdx, Audit.Endring endring) {
+        for (int start = 0; start < data.size(); start += BULK_INSERT_CHUNK_SIZE) {
+            int end = Math.min(start + BULK_INSERT_CHUNK_SIZE, data.size());
+            StringBuilder sql = new StringBuilder("""
+                INSERT INTO orgenhet_state (
+                    test_sett_id, sort_idx, state_timestamp, fid, orgenhet_id, navn,
+                    gyldig_fom, gyldig_tom, orgenhets_type, nom_nivaa, unique_agresso_id, agresso_id, agresso_org_nivaa,
+                    agresso_orgenhet_type, tilgangsenhet_id, kostnadssted_id, opprettet, opprettet_av, sist_endret, sist_endret_av
+                ) VALUES
+                """);
+            var batchArgs = new java.util.ArrayList<Object[]>(end - start);
+            for (int i = start; i < end; i++) {
+                if (i > start) {
+                    sql.append(", ");
+                }
+                int firstParam = (i - start) * 20;
+                sql.append("(:p").append(firstParam);
+                for (int param = firstParam + 1; param < firstParam + 20; param++) {
+                    sql.append(", :p").append(param);
+                }
+                sql.append(")");
+
+                OrgenhetState.Data item = data.get(i);
+                batchArgs.add(new Object[] {
+                    testSettId, firstSortIdx + i, item.stateTimestamp(), item.fid(), item.orgenhetId(), item.navn(),
+                    item.gyldigFom(), item.gyldigTom(), enumName(item.orgenhetsType()), enumName(item.nomNivaa()),
+                    item.uniqueAgressoId(), item.agressoId(), item.agressoOrgNivaa(), item.agressoOrgenhetType(),
+                    item.tilgangsenhetId(), item.kostnadsstedId(), endring.tidspunkt(), endring.bruker(),
+                    endring.tidspunkt(), endring.bruker()
+                });
+            }
+            var statement = jdbcClient.sql(sql.toString());
+            int parameterIndex = 0;
+            for (Object[] row : batchArgs) {
+                for (Object value : row) {
+                    statement.param("p" + parameterIndex++, value);
+                }
+            }
+            statement.update();
+        }
     }
 
     public int updateSortIndex(long testSettId, long id, long sortIdx, Audit.Endring endring) {

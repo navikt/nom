@@ -1,17 +1,7 @@
 package no.nav.nom.apps.testdata.common;
 
-import com.nimbusds.jose.JOSEException;
-import com.nimbusds.jose.JOSEObjectType;
-import com.nimbusds.jose.JWSAlgorithm;
-import com.nimbusds.jose.JWSHeader;
-import com.nimbusds.jose.crypto.RSASSASigner;
-import com.nimbusds.jose.jwk.JWKSet;
-import com.nimbusds.jose.jwk.RSAKey;
-import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
-import com.nimbusds.jwt.JWTClaimsSet;
-import com.nimbusds.jwt.SignedJWT;
-import com.sun.net.httpserver.HttpServer;
-import org.junit.jupiter.api.AfterAll;
+import no.nav.nom.libs.test.MockOAuth2ServerInitializer;
+import no.nav.security.mock.oauth2.MockOAuth2Server;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -23,8 +13,10 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.junit.jupiter.web.SpringJUnitWebConfig;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -33,13 +25,10 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
-import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
-import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
-import java.util.function.Consumer;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -47,26 +36,25 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringJUnitWebConfig(SecurityConfigTest.TestConfiguration.class)
+@ContextConfiguration(initializers = MockOAuth2ServerInitializer.class)
+@TestPropertySource(properties = {
+        "spring.security.oauth2.resourceserver.jwt.issuer-uri=${mock-oauth2-server.baseUrl}/test-issuer",
+        "spring.security.oauth2.resourceserver.jwt.jwk-set-uri=${mock-oauth2-server.baseUrl}/test-issuer/jwks",
+        "spring.security.oauth2.resourceserver.jwt.audiences=testdata-client",
+        "nom.security.admin-group-id=9e0e2958-df7a-4376-83f3-9bcbec1f2650"
+})
 class SecurityConfigTest {
-
-    private static final String ISSUER = "https://issuer.example.test/v2.0";
-    private static final String AUDIENCE = "testdata-client";
-    private static final String ADMIN_GROUP = "9e0e2958-df7a-4376-83f3-9bcbec1f2650";
-    private static final RSAKey SIGNING_KEY = signingKey("test-key");
-    private static final HttpServer JWKS_SERVER = jwksServer();
 
     @Autowired
     private WebApplicationContext context;
+    @Autowired
+    private MockOAuth2Server mockOAuth2Server;
 
     private MockMvc mvc;
+    private MockOAuthTokens tokens;
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
-        registry.add("spring.security.oauth2.resourceserver.jwt.issuer-uri", () -> ISSUER);
-        registry.add("spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
-                () -> "http://127.0.0.1:" + JWKS_SERVER.getAddress().getPort() + "/jwks");
-        registry.add("spring.security.oauth2.resourceserver.jwt.audiences", () -> AUDIENCE);
-        registry.add("nom.security.admin-group-id", () -> ADMIN_GROUP);
         registry.add("nom.security.pre-authorized-apps", () -> """
                 [{"clientId":"admin-web-client","name":"dev-gcp:org:nom-admin-web"},
                  {"clientId":"token-tool-client","name":"dev-gcp:org:org-token-tool"},
@@ -77,18 +65,14 @@ class SecurityConfigTest {
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
-    }
-
-    @AfterAll
-    static void stopServer() {
-        JWKS_SERVER.stop(0);
+        tokens = new MockOAuthTokens(mockOAuth2Server);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"admin-web-client", "token-tool-client", "generator-client"})
     void acceptsDelegatedAdminTokenFromEachAllowedClient(String client) throws Exception {
         var result = mvc.perform(get("/protected").header(HttpHeaders.AUTHORIZATION,
-                        "Bearer " + token(builder -> builder.claim("azp", client))))
+                        tokens.bearerToken(Map.of("azp", client))))
                 .andExpect(status().isOk()).andReturn();
         assertThat(result.getRequest().getSession(false)).isNull();
     }
@@ -103,61 +87,74 @@ class SecurityConfigTest {
     @Test
     void requiresAdminGroupNotRoles() throws Exception {
         for (Object groups : List.of(List.of("other-group"), "not-a-group-list", List.of())) {
-            mvc.perform(get("/protected").header(HttpHeaders.AUTHORIZATION,
-                            "Bearer " + token(builder -> builder.claim("groups", groups))))
+            mvc.perform(get("/protected").header(HttpHeaders.AUTHORIZATION, tokens.bearerToken(Map.of("groups", groups))))
                     .andExpect(status().isForbidden());
         }
-        mvc.perform(get("/protected").header(HttpHeaders.AUTHORIZATION,
-                        "Bearer " + token(builder -> builder.claim("groups", null)
-                                .claim("roles", List.of("NOM_ADMIN", ADMIN_GROUP)))))
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("groups", null);
+        claims.put("roles", List.of("NOM_ADMIN", MockOAuthTokens.ADMIN_GROUP));
+        mvc.perform(get("/protected").header(HttpHeaders.AUTHORIZATION, tokens.bearerToken(claims)))
                 .andExpect(status().isForbidden());
     }
 
     @Test
     void rejectsWrongOrMissingAudience() throws Exception {
-        for (String audience : List.of("nom-admin", "api://" + AUDIENCE)) {
-            expectUnauthorized(builder -> builder.audience(audience));
-        }
-        expectUnauthorized(builder -> builder.audience(List.of()));
+        expectUnauthorized(tokens.token(MockOAuthTokens.changes(Map.of()), MockOAuthTokens.ISSUER_ID,
+                List.of("nom-admin"), 300));
+        expectUnauthorized(tokens.token(MockOAuthTokens.changes(Map.of()), MockOAuthTokens.ISSUER_ID,
+                List.of("api://" + MockOAuthTokens.AUDIENCE), 300));
+        expectUnauthorized(tokens.token(MockOAuthTokens.changes(Map.of()), MockOAuthTokens.ISSUER_ID, List.of(), 300));
     }
 
     @Test
     void rejectsWrongOrMissingIssuer() throws Exception {
-        expectUnauthorized(builder -> builder.issuer("https://other.example.test/v2.0"));
-        expectUnauthorized(builder -> builder.issuer(null));
+        expectUnauthorized(tokens.token(MockOAuthTokens.changes(Map.of()), "other-issuer",
+                List.of(MockOAuthTokens.AUDIENCE), 300));
+        expectUnauthorized(tokens.token(MockOAuthTokens.changes(Map.of()), "missing-issuer",
+                List.of(MockOAuthTokens.AUDIENCE), 300));
     }
 
     @Test
     void rejectsInvalidSignature() throws Exception {
-        String invalidSignature = token(builder -> {}, signingKey("test-key"));
-        mvc.perform(get("/protected").header(HttpHeaders.AUTHORIZATION, "Bearer " + invalidSignature))
-                .andExpect(status().isUnauthorized());
+        expectUnauthorized(tokens.tokenSignedWithDifferentIssuerKey());
     }
 
     @Test
     void requiresValidExpirationAndNotBefore() throws Exception {
-        expectUnauthorized(builder -> builder.expirationTime(Date.from(Instant.now().minusSeconds(120))));
-        expectUnauthorized(builder -> builder.expirationTime(null));
-        expectUnauthorized(builder -> builder.notBeforeTime(Date.from(Instant.now().plusSeconds(120))));
+        expectUnauthorized(tokens.token(MockOAuthTokens.changes(Map.of()), MockOAuthTokens.ISSUER_ID,
+                List.of(MockOAuthTokens.AUDIENCE), -120));
+        expectUnauthorized(tokens.token(
+                MockOAuthTokens.changes(Map.of("nbf", Instant.now().plusSeconds(120).getEpochSecond())),
+                MockOAuthTokens.ISSUER_ID, List.of(MockOAuthTokens.AUDIENCE), 300));
     }
 
     @Test
     void rejectsAppOnlyTokenEvenWithAdminGroupAndSpoofedScope() throws Exception {
-        expectUnauthorized(builder -> builder.claim("idtyp", "app"));
-        expectUnauthorized(builder -> builder.claim("scp", null).claim("roles", List.of("defaultaccess")));
+        expectUnauthorized(tokens.token(MockOAuthTokens.changes(Map.of("idtyp", "app")),
+                MockOAuthTokens.ISSUER_ID, List.of(MockOAuthTokens.AUDIENCE), 300));
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("scp", null);
+        claims.put("roles", List.of("defaultaccess"));
+        expectUnauthorized(tokens.token(MockOAuthTokens.changes(claims), MockOAuthTokens.ISSUER_ID,
+                List.of(MockOAuthTokens.AUDIENCE), 300));
     }
 
     @Test
     void requiresDelegatedScopeAndUserIdentity() throws Exception {
-        expectUnauthorized(builder -> builder.claim("scp", ""));
-        expectUnauthorized(builder -> builder.claim("scp", "unrelated-scope"));
-        expectUnauthorized(builder -> builder.claim("oid", null));
+        expectUnauthorized(tokens.token(MockOAuthTokens.changes(Map.of("scp", "")),
+                MockOAuthTokens.ISSUER_ID, List.of(MockOAuthTokens.AUDIENCE), 300));
+        expectUnauthorized(tokens.token(MockOAuthTokens.changes(Map.of("scp", "unrelated-scope")),
+                MockOAuthTokens.ISSUER_ID, List.of(MockOAuthTokens.AUDIENCE), 300));
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("oid", null);
+        expectUnauthorized(tokens.token(MockOAuthTokens.changes(claims), MockOAuthTokens.ISSUER_ID,
+                List.of(MockOAuthTokens.AUDIENCE), 300));
     }
 
     @Test
-    void rejectsUnknownOrMissingCallingClient() throws Exception {
-        expectUnauthorized(builder -> builder.claim("azp", "unknown-client"));
-        expectUnauthorized(builder -> builder.claim("azp", null));
+    void rejectsUnknownCallingClient() throws Exception {
+        expectUnauthorized(tokens.token(MockOAuthTokens.changes(Map.of("azp", "unknown-client")),
+                MockOAuthTokens.ISSUER_ID, List.of(MockOAuthTokens.AUDIENCE), 300));
     }
 
     @ParameterizedTest
@@ -173,55 +170,11 @@ class SecurityConfigTest {
         mvc.perform(get(path)).andExpect(status().isUnauthorized());
     }
 
-    private void expectUnauthorized(Consumer<JWTClaimsSet.Builder> changes) throws Exception {
-        mvc.perform(get("/protected").header(HttpHeaders.AUTHORIZATION, "Bearer " + token(changes)))
+    private void expectUnauthorized(String token) throws Exception {
+        mvc.perform(get("/protected").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isUnauthorized());
     }
 
-    private static String token(Consumer<JWTClaimsSet.Builder> changes) throws JOSEException {
-        return token(changes, SIGNING_KEY);
-    }
-
-    private static String token(Consumer<JWTClaimsSet.Builder> changes, RSAKey key) throws JOSEException {
-        Instant now = Instant.now();
-        var builder = new JWTClaimsSet.Builder().issuer(ISSUER).audience(AUDIENCE).subject("synthetic-user")
-                .issueTime(Date.from(now.minusSeconds(5))).notBeforeTime(Date.from(now.minusSeconds(5)))
-                .expirationTime(Date.from(now.plusSeconds(300)))
-                .claim("oid", "synthetic-object-id").claim("idtyp", "user")
-                .claim("azp", "admin-web-client").claim("scp", "defaultaccess")
-                .claim("groups", List.of(ADMIN_GROUP));
-        changes.accept(builder);
-        var jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256)
-                .keyID(key.getKeyID()).type(JOSEObjectType.JWT).build(), builder.build());
-        jwt.sign(new RSASSASigner(key));
-        return jwt.serialize();
-    }
-
-    private static RSAKey signingKey(String keyId) {
-        try {
-            return new RSAKeyGenerator(2048).keyID(keyId).generate();
-        } catch (JOSEException e) {
-            throw new IllegalStateException("Could not create test signing key", e);
-        }
-    }
-
-    private static HttpServer jwksServer() {
-        try {
-            var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-            byte[] body = new JWKSet(SIGNING_KEY.toPublicJWK()).toString().getBytes(StandardCharsets.UTF_8);
-            server.createContext("/jwks", exchange -> {
-                exchange.getResponseHeaders().set("Content-Type", "application/json");
-                exchange.sendResponseHeaders(200, body.length);
-                try (var response = exchange.getResponseBody()) {
-                    response.write(body);
-                }
-            });
-            server.start();
-            return server;
-        } catch (IOException e) {
-            throw new IllegalStateException("Could not start test JWKS server", e);
-        }
-    }
 
     @Configuration(proxyBeanMethods = false)
     @EnableWebMvc

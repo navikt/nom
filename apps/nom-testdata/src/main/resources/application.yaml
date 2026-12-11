@@ -1,5 +1,6 @@
 app:
   name: ${NAIS_APP_NAME:nom-testdata}
+  gcp-import-bucket: no-nav-org-nom-testdata-import
 
 spring:
   application:
