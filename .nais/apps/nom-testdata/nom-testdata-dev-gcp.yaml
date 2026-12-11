@@ -67,7 +67,7 @@ spec:
   gcp:
     buckets:
       - name: no-nav-org-nom-testdata-import
-        publicAccessPrevention: enforced
+        publicAccessPrevention: true
   accessPolicy:
     inbound:
       rules:
