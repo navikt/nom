@@ -53,6 +53,10 @@ public class OrgenhetImportController {
                     navn
                     nomNivaa
                     orgEnhetsType
+                    tilgangsenhetId
+                    kostnadsstedId
+                    gyldigFom
+                    gyldigTom
                     agressoInfo {
                       agressoId
                       agressoOrgNiv
