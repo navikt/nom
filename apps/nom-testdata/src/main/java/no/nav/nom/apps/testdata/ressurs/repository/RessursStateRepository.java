@@ -21,7 +21,7 @@ import static java.lang.Math.min;
 
 @Repository
 public class RessursStateRepository {
-    private static final int BULK_INSERT_CHUNK_SIZE = 3_000;
+    private static final int BULK_INSERT_CHUNK_SIZE = 2_000;
     private static final String COLUMNS =
         """
         id, test_sett_id, sort_idx, state_timestamp,

@@ -116,8 +116,8 @@ public class RessursImportController {
                 Duration.between(start, Instant.now()).toMillis());
             return resultat;
         } catch (ResponseStatusException exception) {
-            log.info("Ressursimport avbrutt: utfall=feil varighetMs={}, msg={}",
-                Duration.between(start, Instant.now()).toMillis(), exception.getReason());
+            log.info("Ressursimport avbrutt: utfall=feil varighetMs={}",
+                Duration.between(start, Instant.now()).toMillis());
             throw exception;
         } catch (NoSuchElementException exception) {
             log.info("Ressursimport avbrutt: utfall=manglende-testsett varighetMs={}",
@@ -154,7 +154,8 @@ public class RessursImportController {
     }
 
     @ExceptionHandler(Exception.class)
-    ResponseEntity<ProblemDetail> uventetFeil() {
+    ResponseEntity<ProblemDetail> uventetFeil(Exception exception) {
+        log.error("Ressursimport feilet: utfall=uventet-feil exceptionType={}", exception.getClass().getName());
         return problem(HttpStatus.INTERNAL_SERVER_ERROR, "Importen kunne ikke fullføres");
     }
 

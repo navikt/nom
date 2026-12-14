@@ -39,6 +39,22 @@ class RessursImportWriterTest extends RepositoryDomainTestBase {
     }
 
     @Test
+    void appendsMoreThanOneChunkInFileOrder() {
+        var testSett = createSet();
+        var ressurser = IntStream.range(0, 2_001)
+            .mapToObj(index -> data(index, "imported-" + index))
+            .toList();
+
+        var result = writer.importer(testSett.id(), false, new RessursImportLeser.Resultat(ressurser, 0, 2_001));
+
+        assertThat(result).isEqualTo(new RessursImportWriter.Resultat(2_001, 2_001, 0, 2_001));
+        assertThat(ressursStateRepository.findAll(testSett.id()))
+            .extracting(state -> state.data().sortIdx())
+            .startsWith(0L, 1L)
+            .endsWith(1_999L, 2_000L);
+    }
+
+    @Test
     void replaceDeletesExistingStateAndLinkedMessagesButKeepsStandaloneMessages() {
         var testSett = createSet();
         var oldState = ressursStateService.opprett(testSett.id(), data(0, "old"));
