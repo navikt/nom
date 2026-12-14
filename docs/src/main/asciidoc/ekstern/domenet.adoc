@@ -272,7 +272,11 @@ Konsulenter registreres alltid med en sluttdato maks 1 år frem i tid, og må fo
 |<<RessursLeder,ledere>>         |Ja         |Liste av ledere for ressursen. Normalt kun én leder, men for ressurser som er ansatt i en orgEnhet og jobber i en annen kan det være flere. +
 Merk at historikk for ledere ikke eksisterer for tiden før oktober 2025.
 
-I spørring på Ressurs.ledere kan man benytte filter for periodisk _utvalg_ [ALLE\|AKTIVE\|HISTORISKE\|FREMTIDIGE] for å hente ledere som var aktive i gitt periode. Angis ikke _utvalg_ filter så hentes kun AKTIVE ledere | |Unit4 via DVH
+I spørring på Ressurs.ledere kan man benytte filter for periodisk _utvalg_ [ALLE\|AKTIVE\|HISTORISKE\|FREMTIDIGE] for å hente ledere som var aktive i gitt periode. Angis ikke _utvalg_ filter så hentes kun AKTIVE ledere
+
+Sett _kunDagligOppfolging_ til `true` for å hente bare lederen med ansvar for daglig oppfølging.
+Standardverdien `false` gir alle ledere.
+Leder ressursen selv enheten der den får daglig oppfølging, returnerer API-et nærmeste leder over i hierarkiet. | |Unit4 via DVH
 |<<LederOrgEnhet,lederFor>>       |Ja         |Liste av LederOrgEnhet-objekter som representerer orgEnheter akuell ressurs er leder for. Kan ha 0, 1 eller flere forekomster. +
 Merk at historikk for ledere ikke eksisterer for tiden før oktober 2025.
 

@@ -189,8 +189,13 @@ public abstract class AbstractNomGraphQlController implements NomGraphQlControll
 
     @SchemaMapping(typeName = "Ressurs", field = "ledere")
     @Override
-    public List<RessursLeder> ledere(Ressurs ressurs, @Argument("utvalg") PeriodiskUtvalgArg periodiskUtvalg, DataFetchingEnvironment environment) {
-        return lederResolver.ledere(ressurs.getNavident(), periodiskUtvalg);
+    public List<RessursLeder> ledere(
+        Ressurs ressurs,
+        @Argument("utvalg") PeriodiskUtvalgArg periodiskUtvalg,
+        @Argument("kunDagligOppfolging") Boolean kunDagligOppfolging,
+        DataFetchingEnvironment environment
+    ) {
+        return lederResolver.ledere(ressurs.getNavident(), periodiskUtvalg, Boolean.TRUE.equals(kunDagligOppfolging));
     }
 
     @BatchMapping(typeName = "Ressurs", field = "epost")
