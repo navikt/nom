@@ -84,8 +84,8 @@ public class LederResolver {
             .toList();
     }
 
-    public List<RessursLeder> ledere(String navIdent, PeriodiskUtvalgArg periodiskUtvalg) {
-        return getLedereForRessurs(navIdent, false).stream()
+    public List<RessursLeder> ledere(String navIdent, PeriodiskUtvalgArg periodiskUtvalg, boolean kunDagligOppfolging) {
+        return getLedereForRessurs(navIdent, kunDagligOppfolging).stream()
             .filter(lederForRessurs -> Util.filterByPeriodiskUtvalg(lederForRessurs, periodiskUtvalg))
             .map(lederForRessurs -> {
                 var maybeOrgEnhet = this.orgEnhetStateRepository.findById(lederForRessurs.orgEnhetId());

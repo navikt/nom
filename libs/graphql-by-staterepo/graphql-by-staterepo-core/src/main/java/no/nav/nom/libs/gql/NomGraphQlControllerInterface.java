@@ -107,7 +107,12 @@ public interface NomGraphQlControllerInterface {
     List<LederOrgEnhet> lederFor(Ressurs ressurs, @Argument("utvalg") PeriodiskUtvalgArg periodiskUtvalg, DataFetchingEnvironment environment);
 
     @SchemaMapping(typeName = "Ressurs", field = "ledere")
-    List<RessursLeder> ledere(Ressurs ressurs, @Argument("utvalg") PeriodiskUtvalgArg periodiskUtvalg, DataFetchingEnvironment environment);
+    List<RessursLeder> ledere(
+        Ressurs ressurs,
+        @Argument("utvalg") PeriodiskUtvalgArg periodiskUtvalg,
+        @Argument("kunDagligOppfolging") Boolean kunDagligOppfolging,
+        DataFetchingEnvironment environment
+    );
 
     @BatchMapping(typeName = "Ressurs", field = "epost")
     Mono<Map<Ressurs, DataFetcherResult<String>>> epost(List<Ressurs> ressurser);

@@ -1,0 +1,17 @@
+query {
+    ressurs(where: {navident: "testNavIdent1"}) {
+        navident
+        alle: ledere {
+            erDagligOppfolging
+            ressurs {
+                navident
+            }
+        }
+        dol: ledere(kunDagligOppfolging: true) {
+            erDagligOppfolging
+            ressurs {
+                navident
+            }
+        }
+    }
+}

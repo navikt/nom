@@ -49,7 +49,7 @@ type Ressurs {
     identType: IdentType!
     startdato: Date
     sluttdato: Date
-    ledere (utvalg: PeriodiskUtvalgArg = AKTIVE): [RessursLeder!]!
+    ledere (utvalg: PeriodiskUtvalgArg = AKTIVE, kunDagligOppfolging: Boolean = false): [RessursLeder!]!
     lederFor (utvalg: PeriodiskUtvalgArg = AKTIVE): [LederOrgEnhet!]!
     # Deprekert Nov.2025
     orgTilknytning: [RessursOrgTilknytning!]! @deprecated(reason: "orgTilknytning er erstattet med orgTilknytninger")
