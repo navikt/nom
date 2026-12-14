@@ -106,8 +106,8 @@ public class OrgenhetImportController {
                     request.erstattEksisterende(), Duration.between(start, Instant.now()).toMillis());
             return resultat;
         } catch (ResponseStatusException exception) {
-            log.info("Orgenhetimport avbrutt: utfall=feil varighetMs={}",
-                    Duration.between(start, Instant.now()).toMillis());
+            log.info("Ressursimport avbrutt: utfall=feil varighetMs={}, msg={}",
+                Duration.between(start, Instant.now()).toMillis(), exception.getReason());
             throw exception;
         } catch (NoSuchElementException exception) {
             log.info("Orgenhetimport avbrutt: utfall=manglende-testsett varighetMs={}",

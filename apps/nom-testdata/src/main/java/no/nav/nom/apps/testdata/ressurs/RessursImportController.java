@@ -116,8 +116,8 @@ public class RessursImportController {
                 Duration.between(start, Instant.now()).toMillis());
             return resultat;
         } catch (ResponseStatusException exception) {
-            log.info("Ressursimport avbrutt: utfall=feil varighetMs={}",
-                Duration.between(start, Instant.now()).toMillis());
+            log.info("Ressursimport avbrutt: utfall=feil varighetMs={}, msg={}",
+                Duration.between(start, Instant.now()).toMillis(), exception.getReason());
             throw exception;
         } catch (NoSuchElementException exception) {
             log.info("Ressursimport avbrutt: utfall=manglende-testsett varighetMs={}",
