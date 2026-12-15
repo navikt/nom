@@ -108,7 +108,7 @@ class RessursImportLeserTest {
                 assertThat(statusException.getCause()).isNull();
                 assertThat(statusException.getMessage()).doesNotContain(json);
                 assertThat(statusException.getReason())
-                    .isEqualTo("Importfilen er ugyldig eller inneholder ingen ressurser");
+                    .isEqualTo("Importfilen er ugyldig eller inneholder ingen rader");
             });
     }
 

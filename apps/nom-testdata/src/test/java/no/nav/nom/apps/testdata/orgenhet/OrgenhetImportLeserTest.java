@@ -186,7 +186,7 @@ class OrgenhetImportLeserTest {
                 ResponseStatusException exception = (ResponseStatusException) throwable;
                 assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
                 assertThat(exception.getCause()).isNull();
-                assertThat(exception.getReason()).isEqualTo("Importfilen er ugyldig eller inneholder ingen enheter");
+                assertThat(exception.getReason()).isEqualTo("Importfilen er ugyldig eller inneholder ingen rader");
                 if (secret != null) {
                     assertThat(exception.getMessage()).doesNotContain(secret);
                 }

@@ -25,6 +25,7 @@ public class OrgtilknytningStateRepository {
         masseflyttet_fra_fid, state_sist_endret_av,
         opprettet, opprettet_av, sist_endret, sist_endret_av
         """;
+    private static final int BULK_INSERT_CHUNK_SIZE = 2_000;
     private static final RowMapper<OrgtilknytningState> ROW_MAPPER = OrgtilknytningStateRepository::mapRow;
 
     private final JdbcClient jdbcClient;
@@ -73,6 +74,61 @@ public class OrgtilknytningStateRepository {
             .param("sistEndret", endring.tidspunkt())
             .param("sistEndretAv", endring.bruker())
             .query(ROW_MAPPER)
+            .single();
+    }
+
+    public void createAll(
+        long testSettId, List<OrgtilknytningState.Data> data, long firstSortIdx, Audit.Endring endring
+    ) {
+        for (int start = 0; start < data.size(); start += BULK_INSERT_CHUNK_SIZE) {
+            int end = Math.min(start + BULK_INSERT_CHUNK_SIZE, data.size());
+            StringBuilder sql = new StringBuilder("""
+                INSERT INTO orgtilknytning_state (
+                    test_sett_id, sort_idx, state_timestamp, fid, navident, org_enhet_id, sektor,
+                    er_daglig_oppfolging, gyldig_fom, gyldig_tom, orgtilknytning_type,
+                    primary_fysisk_brukersted_nummer, additional_fysiske_brukersteder_nummer,
+                    masseflyttet_fra_fid, state_sist_endret_av,
+                    opprettet, opprettet_av, sist_endret, sist_endret_av
+                ) VALUES
+                """);
+            var batchArgs = new java.util.ArrayList<Object[]>(end - start);
+            for (int i = start; i < end; i++) {
+                if (i > start) {
+                    sql.append(',');
+                }
+                sql.append("(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+                var item = data.get(i);
+                batchArgs.add(new Object[]{
+                    testSettId, firstSortIdx + i, item.stateTimestamp(), item.fid(), item.navident(),
+                    item.orgEnhetId(), enumName(item.sektor()), item.erDagligOppfolging(), item.gyldigFom(),
+                    item.gyldigTom(), enumName(item.orgtilknytningType()),
+                    item.primaryFysiskBrukerstedNummer(),
+                    JdbcArrays.textArray(item.additionalFysiskeBrukerstederNummer()),
+                    item.masseflyttetFraFid(), item.stateSistEndretAv(), endring.tidspunkt(), endring.bruker(),
+                    endring.tidspunkt(), endring.bruker()
+                });
+            }
+            jdbcClient.sql(sql.toString())
+                .params(batchArgs.stream().flatMap(java.util.Arrays::stream).toList())
+                .update();
+        }
+    }
+
+    public long nextSortIndex(long testSettId) {
+        return jdbcClient.sql("""
+                               SELECT COALESCE(MAX(sort_idx) + 1, 0)
+                               FROM orgtilknytning_state
+                               WHERE test_sett_id = :testSettId
+                               """)
+            .param("testSettId", testSettId)
+            .query(Long.class)
+            .single();
+    }
+
+    public long countByTestSetId(long testSettId) {
+        return jdbcClient.sql("SELECT COUNT(*) FROM orgtilknytning_state WHERE test_sett_id = :testSettId")
+            .param("testSettId", testSettId)
+            .query(Long.class)
             .single();
     }
 

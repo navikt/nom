@@ -19,6 +19,7 @@ public class OrganiseringStateRepository {
         fid, organisering_id, navn, id_over, navn_over, gyldig_fom, gyldig_tom,
         opprettet, opprettet_av, sist_endret, sist_endret_av
         """;
+    private static final int BULK_INSERT_CHUNK_SIZE = 2_000;
     private static final RowMapper<OrganiseringState> ROW_MAPPER = OrganiseringStateRepository::mapRow;
 
     private final JdbcClient jdbcClient;
@@ -56,6 +57,54 @@ public class OrganiseringStateRepository {
             .param("sistEndret", endring.tidspunkt())
             .param("sistEndretAv", endring.bruker())
             .query(ROW_MAPPER)
+            .single();
+    }
+
+    public void createAll(
+        long testSettId, List<OrganiseringState.Data> data, long firstSortIdx, Audit.Endring endring
+    ) {
+        for (int start = 0; start < data.size(); start += BULK_INSERT_CHUNK_SIZE) {
+            int end = Math.min(start + BULK_INSERT_CHUNK_SIZE, data.size());
+            StringBuilder sql = new StringBuilder("""
+                INSERT INTO organisering_state (
+                    test_sett_id, sort_idx, state_timestamp, fid, organisering_id, navn, id_over, navn_over,
+                    gyldig_fom, gyldig_tom, opprettet, opprettet_av, sist_endret, sist_endret_av
+                ) VALUES
+                """);
+            var batchArgs = new java.util.ArrayList<Object[]>(end - start);
+            for (int i = start; i < end; i++) {
+                if (i > start) {
+                    sql.append(',');
+                }
+                sql.append("(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+                var item = data.get(i);
+                batchArgs.add(new Object[]{
+                    testSettId, firstSortIdx + i, item.stateTimestamp(), item.fid(), item.organiseringId(),
+                    item.navn(), item.idOver(), item.navnOver(), item.gyldigFom(), item.gyldigTom(),
+                    endring.tidspunkt(), endring.bruker(), endring.tidspunkt(), endring.bruker()
+                });
+            }
+            jdbcClient.sql(sql.toString())
+                .params(batchArgs.stream().flatMap(java.util.Arrays::stream).toList())
+                .update();
+        }
+    }
+
+    public long nextSortIndex(long testSettId) {
+        return jdbcClient.sql("""
+                               SELECT COALESCE(MAX(sort_idx) + 1, 0)
+                               FROM organisering_state
+                               WHERE test_sett_id = :testSettId
+                               """)
+            .param("testSettId", testSettId)
+            .query(Long.class)
+            .single();
+    }
+
+    public long countByTestSetId(long testSettId) {
+        return jdbcClient.sql("SELECT COUNT(*) FROM organisering_state WHERE test_sett_id = :testSettId")
+            .param("testSettId", testSettId)
+            .query(Long.class)
             .single();
     }
 
