@@ -49,6 +49,23 @@ class OrganiseringImportLeserTest {
     }
 
     @Test
+    void mapsPeriodDatesFromOverUnitRelation() {
+        givenFile("organisation.json", """
+            {"data":{"orgEnheter":[{"orgEnhet":{"id":"vy600u","navn":"Kontroll Øst","overEnhet":[
+              {"gyldigFom":"2024-03-08","gyldigTom":null,"orgEnhet":{"id":"he965h","navn":"Kontroll Øst"}}
+            ]}}]}}
+            """);
+
+        var result = reader.les("organisation.json");
+
+        assertThat(result.organiseringer()).singleElement().satisfies(data -> {
+            assertThat(data.gyldigFom()).hasToString("2024-03-08");
+            assertThat(data.gyldigTom()).isNull();
+            assertThat(data.idOver()).isEqualTo("he965h");
+        });
+    }
+
+    @Test
     void skipsInvalidIdsSelfRelationAndInvalidPeriod() {
         givenFile("organisation.json", """
             {"data":{"orgEnheter":[{"orgEnhet":{"id":"unit-1","navn":"Child unit","overEnhet":[
