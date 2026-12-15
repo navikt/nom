@@ -288,20 +288,22 @@ export function UtvidKort({
   subHeading,
   children,
   tags,
+  newBackground = false,
 }: {
   defaultOpen?: boolean;
   heading: string | ReactNode;
   subHeading?: string | ReactNode;
   children: ReactNode;
   tags?: ReactNode;
+  newBackground?: boolean;
 }) {
   const [expanded, setExpanded] = useState(defaultOpen);
 
   return (
     <div
       css={css`
-        background: #eef6fc;
-        border: 2px solid #457c9d;
+        background: ${newBackground ? "#EBF4A9" : "#eef6fc"};
+        border: 2px solid ${newBackground ? "#CFDA6C" : "#457c9d"};
         border-radius: var(--ax-radius-8);
         display: block;
       `}
@@ -328,23 +330,25 @@ export function UtvidKort({
             justify-content: space-between;
           `}
         >
-          <div
+          <VStack
             css={css`
-              align-content: center;
+              align-self: center;
             `}
+            gap="space-4"
           >
             <Heading level="3" size="medium">
               {heading}
             </Heading>
 
             {subHeading && <BodyShort>{subHeading}</BodyShort>}
-          </div>
+          </VStack>
 
           <div
             css={css`
               display: flex;
               align-items: center;
               height: fit-content;
+              align-self: center;
             `}
           >
             <VStack gap="space-2">{tags}</VStack>

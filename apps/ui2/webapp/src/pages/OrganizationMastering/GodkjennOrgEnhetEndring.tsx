@@ -45,47 +45,66 @@ import { BekreftModal } from "~/components/BekreftModal";
 import ModalComponent from "~/components/modalProvider/ModalComponent";
 import { useHasAdminAccess } from "~/api/useGetSession";
 
-type OrgEnhetEndring = {
+export type OrgEndringUtkast = {
+  utkastNavn: string;
   registrertDato: string;
   registrertAvRessursId: string;
-  saksnummer: string;
-  orgEnhetInfo: OrgEnhetInfo;
+  utkastId: string;
+  orgEndringInfoList: OrgEndringInfo[];
 };
 
-type OrgEnhetInfo = {
-  navn: string;
-  startdato: string;
-  leder: string;
-  kostnadssted: string;
-  orgEnhetType: OrgEnhetsType;
-  tilgangsenhet: string;
-  nomNivaa: NomNivaa;
-  overordnetEnhet: string;
+export type OrgEndringInfo = {
+  endringId: string;
+  endringstype: string;
+  id?: string;
+  navn?: string;
+  startdato?: string;
+  leder?: string;
+  kostnadssted?: string;
+  orgEnhetType?: OrgEnhetsType;
+  tilgangsenhet?: string;
+  nomNivaa?: NomNivaa;
+  overordnetEnhet?: string;
 };
 
-type GodkjennOrgEndringRequest = {
-  saksnummer: string;
-  godkjent: boolean;
-  kommentar: string;
-};
-
-export const testendring: OrgEnhetEndring = {
+export const testendring2: OrgEndringUtkast = {
+  utkastNavn: "Hans Petters Utkast2",
   registrertDato: "2026-12-01",
   registrertAvRessursId: "X969122",
-  saksnummer: "1234",
-  orgEnhetInfo: {
-    navn: "Hans Petters Nye Enhet",
-    startdato: "2027-01-01",
-    leder: "X969122",
-    kostnadssted: "123456",
-    orgEnhetType: OrgEnhetsType.DIREKTORAT,
-    tilgangsenhet: "2990",
-    nomNivaa: NomNivaa.ARBEIDSOMRAADE,
-    overordnetEnhet: "ha653z",
-  },
+  utkastId: "1234",
+  orgEndringInfoList: [
+    {
+      endringId: "5432",
+      endringstype: "opprett",
+      navn: "Hans Petters Nye Enhet",
+      startdato: "2027-01-01",
+      leder: "X969122",
+      kostnadssted: "123456",
+      orgEnhetType: OrgEnhetsType.DIREKTORAT,
+      tilgangsenhet: "2990",
+      nomNivaa: NomNivaa.ARBEIDSOMRAADE,
+      overordnetEnhet: "ha653z",
+    },
+  ],
 };
 
 export const GodkjennOrgEnhetEndring = () => {
+  const testendring: OrgEnhetEndring = {
+    registrertDato: "2026-12-01",
+    registrertAvRessursId: "X969122",
+    saksnummer: "1234",
+    orgEnhetInfo: {
+      navn: "Hans Petters Nye Enhet",
+      startdato: "2027-01-01",
+      leder: "X969122",
+      kostnadssted: "123456",
+      orgEnhetType: OrgEnhetsType.DIREKTORAT,
+      tilgangsenhet: "2990",
+      nomNivaa: NomNivaa.ARBEIDSOMRAADE,
+      overordnetEnhet: "ha653z",
+    },
+  };
+
   const hasAdminAccess = useHasAdminAccess();
 
   if (!hasAdminAccess) {
@@ -322,7 +341,7 @@ function NyEnhetInfo({
       columns="max-content max-content"
       gap="space-16"
       css={css`
-        background-color: #deecef;
+        background-color: #ebf4a9;
         padding: var(--ax-space-16) var(--ax-space-24);
         border-radius: var(--ax-radius-12);
       `}
@@ -418,3 +437,27 @@ function GodkjennOrgEndringModalContent({
 const validationSchema = yup.object({
   kommentar: yup.string(),
 });
+
+export type OrgEnhetEndring = {
+  registrertDato: string;
+  registrertAvRessursId: string;
+  saksnummer: string;
+  orgEnhetInfo: OrgEnhetInfo;
+};
+
+export type OrgEnhetInfo = {
+  navn: string;
+  startdato: string;
+  leder: string;
+  kostnadssted: string;
+  orgEnhetType: OrgEnhetsType;
+  tilgangsenhet: string;
+  nomNivaa: NomNivaa;
+  overordnetEnhet: string;
+};
+
+type GodkjennOrgEndringRequest = {
+  saksnummer: string;
+  godkjent: boolean;
+  kommentar: string;
+};

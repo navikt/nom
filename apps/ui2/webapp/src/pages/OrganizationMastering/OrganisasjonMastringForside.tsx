@@ -49,6 +49,7 @@ import type {
   RedigeringsTilgangRessursResponse,
 } from "~/types/api-models";
 import { formatDisplayDate, formatVisningsnavn } from "~/utils";
+import { testendring2 } from "~/pages/OrganizationMastering/GodkjennOrgEnhetEndring";
 
 export const OrganisasjonMastringForside = () => {
   const hasAdminAccess = useHasAdminAccess();
@@ -145,7 +146,7 @@ function ExternalLinkCardsSection() {
 }
 
 function EndringsforslagSection() {
-  return <OrgEndringForslag />;
+  return <OrgEndringForslag utkast={testendring2} />;
 }
 
 function MineOrgEnheterSection() {
