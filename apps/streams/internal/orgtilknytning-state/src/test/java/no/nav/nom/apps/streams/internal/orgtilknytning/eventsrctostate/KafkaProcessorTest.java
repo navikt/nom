@@ -816,7 +816,8 @@ public class KafkaProcessorTest {
                 navident,
                 orgEnhetId,
                 primaryFysiskBrukersted,
-                additionalFysiskeBrukerstederNummer
+                additionalFysiskeBrukerstederNummer,
+                null
             ),
             lagMetadata(),
             dummyAdditionalAgressoData
