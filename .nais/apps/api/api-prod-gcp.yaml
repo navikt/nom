@@ -312,6 +312,21 @@ spec:
         - application: portal-org-lookup
           namespace: dataplattform
           cluster: prod-gcp
+        - application: dolly-backend
+          namespace: dolly
+          cluster: dev-gcp
+        - application: dolly-fasade
+          namespace: dolly
+          cluster: dev-gcp
+        - application: dolly-auth-local
+          namespace: dolly
+          cluster: dev-gcp
+        - application: dolly-backend-dev
+          namespace: dolly
+          cluster: dev-gcp
+        - application: unntaksvurdering
+          namespace: aap
+          cluster: prod-gcp
     outbound:
       rules:
         - application: nav-ident

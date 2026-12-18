@@ -61,14 +61,13 @@ spec:
           - id: "9e0e2958-df7a-4376-83f3-9bcbec1f2650"    # NOM_ADMIN_GROUPID
         extra:
           - NAVident
+  uses:
+    postgres:
+      - name: nom-testdata-db
   gcp:
-    sqlInstances:
-      - name: nom-testdata
-        type: POSTGRES_18
-        tier: db-custom-1-3840
-        databases:
-          - name: nom-testdata-db
-            envVarPrefix: DATABASE
+    buckets:
+      - name: no-nav-org-nom-testdata-import
+        publicAccessPrevention: true
   accessPolicy:
     inbound:
       rules:
@@ -82,5 +81,8 @@ spec:
           namespace: nais
           cluster: dev-gcp
     outbound:
+      rules:
+        - application: logging
+          namespace: nais-system
       external:
         - host: org-unleash-api.nav.cloud.nais.io

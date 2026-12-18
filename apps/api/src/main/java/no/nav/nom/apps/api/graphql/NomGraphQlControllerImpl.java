@@ -126,8 +126,8 @@ public class NomGraphQlControllerImpl implements NomGraphQlControllerInterface {
     }
 
     @Override
-    public List<RessursLeder> ledere(Ressurs ressurs, PeriodiskUtvalgArg periodiskUtvalg, DataFetchingEnvironment environment) {
-        return delegate.ledere(ressurs, periodiskUtvalg, environment);
+    public List<RessursLeder> ledere(Ressurs ressurs, PeriodiskUtvalgArg periodiskUtvalg, Boolean kunDagligOppfolging, DataFetchingEnvironment environment) {
+        return delegate.ledere(ressurs, periodiskUtvalg, kunDagligOppfolging, environment);
     }
 
     @Override

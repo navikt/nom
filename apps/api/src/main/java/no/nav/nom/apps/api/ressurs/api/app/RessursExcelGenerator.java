@@ -17,8 +17,10 @@ import org.apache.poi.ss.util.CellReference;
 import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.xssf.usermodel.XSSFTable;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Component;
 
+import jakarta.annotation.Nullable;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.time.LocalDate;
@@ -29,6 +31,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import static java.util.Objects.isNull;
@@ -39,6 +43,7 @@ import static java.util.Objects.requireNonNullElse;
 @Component
 public class RessursExcelGenerator {
 
+    public static final String UKJENT = "UKJENT";
     private final OrgtilknytningStateRepository orgtilknytningStateRepository;
     private final OrgEnhetStateRepository orgEnhetStateRepository;
     private final OrgenhetService orgenhetService;
@@ -49,24 +54,27 @@ public class RessursExcelGenerator {
         "EKSTERN", "Ekstern"
     );
     private final AuthResolver authResolver;
+    private final RessursRestService ressursRestService;
 
     public RessursExcelGenerator(
         OrgtilknytningStateRepository orgtilknytningStateRepository,
         OrgEnhetStateRepository orgEnhetStateRepository,
         OrgenhetService orgenhetService,
-        AuthResolver authResolver
+        AuthResolver authResolver,
+        RessursRestService ressursRestService
     ) {
         this.orgtilknytningStateRepository = orgtilknytningStateRepository;
         this.orgEnhetStateRepository = orgEnhetStateRepository;
         this.orgenhetService = orgenhetService;
         this.authResolver = authResolver;
+        this.ressursRestService = ressursRestService;
     }
 
-    public void generate(HttpServletResponse response, List<Ressurs> ressurser, List<String> navidenter, String topOrgEnhetId) {
+    public void generate(HttpServletResponse response, List<String> navidenter, String topOrgEnhetId) {
         var kanSeSluttdato = authResolver.kanOppretteRessurs(topOrgEnhetId);
         var underliggendeEnheter = orgenhetService.findAllUnderliggendeOrgenheter(topOrgEnhetId);
         var otMap = orgtilknytningStateRepository.findByNavidentIn(navidenter).stream()
-            .filter(ot -> ot.orgEnhetId().equals(topOrgEnhetId) || underliggendeEnheter.contains(ot.orgEnhetId()))
+            .filter(orgEnhetIdMatches(topOrgEnhetId, underliggendeEnheter))
             .filter(PeriodeUtil::isCurrentOrFuturePeriod)
             .collect(Collectors.groupingBy(
                 OrgtilknytningState::navident
@@ -81,30 +89,48 @@ public class RessursExcelGenerator {
 
         List<ExcelRows> excelRows = new ArrayList<>();
 
+        var ressurser = ressursRestService.findRessurserByNavident(navidenter);
         for (Ressurs ressurs : ressurser) {
             var entry = otMap.get(ressurs.state().navident());
             if (entry == null || entry.isEmpty()) {
                 log.error("Ressurs {} har ingen OTer.", ressurs.state().navident());
                 excelRows.add(createExcelRow(
                         ressurs,
-                        "UKJENT",
-                        "UKJENT",
-                        "UKJENT",
+                        null,
+                        null,
+                        null,
                         null,
                         kanSeSluttdato
                     )
                 );
             } else {
+                String dolTilgangsenhet = "";
+                var isDol = entry.stream().filter(OrgtilknytningState::erDagligOppfolging).filter(PeriodeUtil::isCurrentPeriod).findFirst();
+                if (isDol.isPresent()) {
+                    dolTilgangsenhet = orgEnhetStateRepository.findById(isDol.get().orgEnhetId()).map(OrgEnhetState::tilgangsenhetId).orElse("");
+                } else {
+                    var optionalOt = orgtilknytningStateRepository.findByNavident(ressurs.state().navident())
+                        .stream()
+                        .filter(OrgtilknytningState::erDagligOppfolging)
+                        .filter(PeriodeUtil::isCurrentPeriod)
+                        .findFirst();
+
+                    if (optionalOt.isPresent()) {
+                        dolTilgangsenhet = orgEnhetStateRepository.findById(optionalOt.get().orgEnhetId()).map(OrgEnhetState::tilgangsenhetId).orElse("");
+                    }
+
+                }
                 var gyldigFomCandidates = entry.stream().map(OrgtilknytningState::gyldigFom).filter(Objects::nonNull).toList();
                 var gyldigFom = Collections.min(gyldigFomCandidates);
 
-                var orgEnheterIdOgState = otMap.get(ressurs.state().navident()).stream()
+                var orgEnhetIder = entry.stream()
                     .map(OrgtilknytningState::orgEnhetId)
                     .distinct()
-                    .collect(Collectors.toMap(orgEnhetId -> orgEnhetId, orgenhetNavnMap::get));
+                    .toList();
 
-                for (Map.Entry<String, OrgEnhetState> orgEnhetEntry : orgEnheterIdOgState.entrySet()) {
-                    excelRows.add(createExcelRow(ressurs, orgEnhetEntry.getKey(), orgEnhetEntry.getValue().agressoId(), orgEnhetEntry.getValue().navn(), gyldigFom, kanSeSluttdato));
+                for (String orgEnhetId : orgEnhetIder) {
+                    var orgEnhetState = orgenhetNavnMap.get(orgEnhetId);
+                    excelRows.add(createExcelRow(ressurs, orgEnhetId, orgEnhetState, dolTilgangsenhet, gyldigFom, kanSeSluttdato));
                 }
             }
         }
@@ -114,6 +140,10 @@ public class RessursExcelGenerator {
                 .thenComparing(ExcelRows::etternavn, Comparator.nullsLast(String::compareTo))
         );
 
+        generateWorkBook(response, kanSeSluttdato, excelRows);
+    }
+
+    private static void generateWorkBook(HttpServletResponse response, boolean kanSeSluttdato, List<ExcelRows> excelRows) {
         try (Workbook workbook = new XSSFWorkbook()) {
             var sheet = workbook.createSheet("Ressurser");
             var rowcount = 0;
@@ -164,20 +194,29 @@ public class RessursExcelGenerator {
         }
     }
 
+    private static @NonNull Predicate<OrgtilknytningState> orgEnhetIdMatches(String topOrgEnhetId, List<String> underliggendeEnheter) {
+        return ot -> ot.orgEnhetId().equals(topOrgEnhetId) || underliggendeEnheter.contains(ot.orgEnhetId());
+    }
+
     private static void addRow(Row row, ExcelRows excelRows, boolean kanSeSluttdato) {
-        var navident = row.createCell(0, CellType.STRING);
-        var etternavn = row.createCell(1, CellType.STRING);
-        var fornavn = row.createCell(2, CellType.STRING);
-        var mellomnavn = row.createCell(3, CellType.STRING);
-        var sektor = row.createCell(4, CellType.STRING);
-        var orgId = row.createCell(5, CellType.STRING);
-        var agressoId = row.createCell(6, CellType.STRING);
-        var orgNavn = row.createCell(7, CellType.STRING);
-        var fom = row.createCell(8, CellType.STRING);
-        var jobbtelefon = row.createCell(9, CellType.STRING);
-        var privatTelefon = row.createCell(10, CellType.STRING);
-        var epost = row.createCell(11, CellType.STRING);
-        var sluttdato = row.createCell(12, CellType.STRING);
+        var kolonne = 0;
+        var navident = row.createCell(kolonne++, CellType.STRING);
+        var etternavn = row.createCell(kolonne++, CellType.STRING);
+        var fornavn = row.createCell(kolonne++, CellType.STRING);
+        var mellomnavn = row.createCell(kolonne++, CellType.STRING);
+        var sektor = row.createCell(kolonne++, CellType.STRING);
+        var orgId = row.createCell(kolonne++, CellType.STRING);
+        var agressoId = row.createCell(kolonne++, CellType.STRING);
+        var orgNavn = row.createCell(kolonne++, CellType.STRING);
+        var fom = row.createCell(kolonne++, CellType.STRING);
+        var jobbtelefon = row.createCell(kolonne++, CellType.STRING);
+        var privatTelefon = row.createCell(kolonne++, CellType.STRING);
+        var epost = row.createCell(kolonne++, CellType.STRING);
+        if (kanSeSluttdato) {
+            row.createCell(kolonne++, CellType.STRING).setCellValue(excelRows == null ? "Sluttdato" : excelRows.sluttdato());
+        }
+        var dolTilgangsenhet = row.createCell(kolonne++, CellType.STRING);
+        var tilgangsenhet = row.createCell(kolonne, CellType.STRING);
 
 
         if (excelRows == null) {
@@ -193,9 +232,8 @@ public class RessursExcelGenerator {
             jobbtelefon.setCellValue("Jobbtelefon");
             privatTelefon.setCellValue("Privat telefon");
             epost.setCellValue("Epost");
-            if (kanSeSluttdato) {
-                sluttdato.setCellValue("Sluttdato");
-            }
+            tilgangsenhet.setCellValue("Tilgangsenhet");
+            dolTilgangsenhet.setCellValue("Tilgangsenhet - DOL");
         } else {
             navident.setCellValue(excelRows.navident());
             etternavn.setCellValue(excelRows.etternavn());
@@ -209,25 +247,36 @@ public class RessursExcelGenerator {
             jobbtelefon.setCellValue(excelRows.jobbtelefon());
             privatTelefon.setCellValue(excelRows.privatTelefon());
             epost.setCellValue(excelRows.epost());
-            sluttdato.setCellValue(excelRows.sluttdato());
+            tilgangsenhet.setCellValue(excelRows.tilgangsenhet());
+            dolTilgangsenhet.setCellValue(excelRows.dolTilgangsenhet());
         }
     }
 
-    private ExcelRows createExcelRow(Ressurs ressurs, String orgEnhetId, String agressoId, String orgEnhetNavn, LocalDate gyldigFom, boolean kanSeSluttdato) {
+    private ExcelRows createExcelRow(
+        Ressurs ressurs,
+        @Nullable String orgEnhetId,
+        @Nullable OrgEnhetState orgEnhetState,
+        String dolTilgangsenhet,
+        LocalDate gyldigFom,
+        boolean kanSeSluttdato
+    ) {
+        var enhet = Optional.ofNullable(orgEnhetState);
         return new ExcelRows(
             ressurs.state().navident(),
             ressurs.state().visningsnavn().etternavn(),
             ressurs.state().visningsnavn().fornavn(),
             ressurs.state().visningsnavn().mellomnavn().orElse(null),
             sektorMap.get(ressurs.state().sektor().name()),
-            Objects.requireNonNullElse(orgEnhetId, "UKJENT"),
-            Objects.requireNonNullElse(agressoId, "UKJENT"),
-            Objects.requireNonNullElse(orgEnhetNavn, "UKJENT"),
-            isNull(gyldigFom) ? "UKJENT" : gyldigFom.format(DateTimeFormatter.ofPattern("dd.MM.yyyy")),
+            requireNonNullElse(orgEnhetId, UKJENT),
+            enhet.map(OrgEnhetState::agressoId).orElse(UKJENT),
+            enhet.map(OrgEnhetState::navn).orElse(UKJENT),
+            isNull(gyldigFom) ? UKJENT : gyldigFom.format(DateTimeFormatter.ofPattern("dd.MM.yyyy")),
             nonNull(ressurs.state().jobbtelefon()) ? ressurs.state().jobbtelefon().nummer() : "",
             requireNonNullElse(ressurs.state().primaryTelefonnummer(), ""),
             ressurs.epost(),
-            kanSeSluttdato && nonNull(ressurs.state().sluttdato()) ? ressurs.state().sluttdato().toString() : null
+            kanSeSluttdato && nonNull(ressurs.state().sluttdato()) ? ressurs.state().sluttdato().toString() : null,
+            enhet.map(OrgEnhetState::tilgangsenhetId).orElse(UKJENT),
+            dolTilgangsenhet
         );
     }
 
@@ -244,6 +293,8 @@ public class RessursExcelGenerator {
         String jobbtelefon,
         String privatTelefon,
         String epost,
-        String sluttdato
+        String sluttdato,
+        String tilgangsenhet,
+        String dolTilgangsenhet
     ) {}
 }

@@ -39,6 +39,7 @@ public class KafkaConfig {
         var concurrentKafkaListenerContainerFactory = new ConcurrentKafkaListenerContainerFactory<String, no.nav.nom.contract.nom.state.RessursState>();
         concurrentKafkaListenerContainerFactory.setConsumerFactory(nomRessursStateConsumerFactory);
         concurrentKafkaListenerContainerFactory.getContainerProperties().setAckMode(ContainerProperties.AckMode.RECORD);
+        concurrentKafkaListenerContainerFactory.getContainerProperties().setPauseImmediate(Boolean.TRUE);
         concurrentKafkaListenerContainerFactory.setCommonErrorHandler(ressursErrorHandler);
 
         return concurrentKafkaListenerContainerFactory;
@@ -56,6 +57,7 @@ public class KafkaConfig {
         var concurrentKafkaListenerContainerFactory = new ConcurrentKafkaListenerContainerFactory<String, no.nav.nom.contract.nom.state.OrgtilknytningState>();
         concurrentKafkaListenerContainerFactory.setConsumerFactory(nomOrgtilknytningStateConsumerFactory);
         concurrentKafkaListenerContainerFactory.getContainerProperties().setAckMode(ContainerProperties.AckMode.RECORD);
+        concurrentKafkaListenerContainerFactory.getContainerProperties().setPauseImmediate(Boolean.TRUE);
         concurrentKafkaListenerContainerFactory.setCommonErrorHandler(orgtilknytningErrorHandler);
 
         return concurrentKafkaListenerContainerFactory;
@@ -72,7 +74,7 @@ public class KafkaConfig {
         KafkaTemplate<String, no.nav.nom.contract.nom.state.RessursState> kafkaTemplate,
         @Value("${app.kafka.ressurs.dlt-topic}") String dltTopic
     ) {
-        DeadLetterPublishingRecoverer deadLetterPublishingRecoverer = new DeadLetterPublishingRecoverer(kafkaTemplate, (record, ex) -> new TopicPartition(dltTopic, record.partition()));
+        DeadLetterPublishingRecoverer deadLetterPublishingRecoverer = new DeadLetterPublishingRecoverer(kafkaTemplate, (dltRecord, _) -> new TopicPartition(dltTopic, dltRecord.partition()));
         DefaultErrorHandler errorHandler = new DefaultErrorHandler(deadLetterPublishingRecoverer, new FixedBackOff(0L, 0L));
         errorHandler.addNotRetryableExceptions(DeserializationException.class);
         errorHandler.addNotRetryableExceptions(ConverterNotFoundException.class);
@@ -86,7 +88,7 @@ public class KafkaConfig {
         KafkaTemplate<String, no.nav.nom.contract.nom.state.OrgtilknytningState> kafkaTemplate,
         @Value("${app.kafka.orgtilknytning.dlt-topic}") String dltTopic
     ) {
-        DeadLetterPublishingRecoverer deadLetterPublishingRecoverer = new DeadLetterPublishingRecoverer(kafkaTemplate, (record, ex) -> new TopicPartition(dltTopic, record.partition()));
+        DeadLetterPublishingRecoverer deadLetterPublishingRecoverer = new DeadLetterPublishingRecoverer(kafkaTemplate, (dltRecord, _) -> new TopicPartition(dltTopic, dltRecord.partition()));
         DefaultErrorHandler errorHandler = new DefaultErrorHandler(deadLetterPublishingRecoverer, new FixedBackOff(1000L, 3L));
         errorHandler.addNotRetryableExceptions(DeserializationException.class);
         errorHandler.addNotRetryableExceptions(ConverterNotFoundException.class);

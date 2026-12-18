@@ -1,17 +1,19 @@
 app:
   name: ${NAIS_APP_NAME:nom-testdata}
+  gcp-import-bucket: no-nav-org-nom-testdata-import
 
 spring:
   application:
     name: nom-testdata
   datasource:
-    url: ${DATABASE_JDBC_URL}
+    url: ${READWRITE_PGJDBCURL}
     hikari:
       minimum-idle: 1
       maximum-pool-size: 3
       idle-timeout: 300000
       max-lifetime: 1800000
   flyway:
+    url: ${PGJDBCURL}
     enabled: true
     baseline-on-migrate: false
     fail-on-missing-locations: false

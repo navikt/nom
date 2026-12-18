@@ -1,17 +1,14 @@
 package no.nav.nom.apps.sfintegrasjon.orgenhet;
 
-import lombok.extern.slf4j.Slf4j;
 import no.nav.nom.apps.sfintegrasjon.sfhendelse.dto.NyRessurs;
 import no.nav.nom.apps.sfintegrasjon.sfhendelse.dto.OrgtilknytningerEndring;
 import no.nav.nom.apps.sfintegrasjon.sfhendelse.dto.VisningsnavnEndring;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
 import java.util.Optional;
 
-@Slf4j
 @Service
 public class NomApiClient {
 
@@ -27,10 +24,9 @@ public class NomApiClient {
                 .uri(uriBuilder -> uriBuilder.path("/app/orgenheter/kostnadssted/{orgEnhetId}").build(orgEnhetId))
                 .retrieve()
                 .body(OrgEnhetKostnadsstedMappingResponse.class));
-        } catch (HttpClientErrorException.NotFound httpNotFound) {
+        } catch (HttpClientErrorException.NotFound _) {
             return Optional.empty();
         }
-
     }
 
     public void opprettRessurs(NyRessurs ressurs) {

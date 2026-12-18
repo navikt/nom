@@ -186,4 +186,61 @@ public class LederForRessursTest extends GraphQlTestBase {
         assertEquals(ot.gyldigTom(),                LocalDate.parse(ledere.get(1).get("gyldigTom").textValue()));
         assertEquals(ledersLederEnhet.id(),         ledere.get(1).get("orgEnhet").get("id").textValue());
     }
+
+    @Test
+    @DisplayName("Hente kun leder med ansvar for daglig oppfølging når kunDagligOppfolging er true")
+    void hente_kun_leder_med_daglig_oppfolging() {
+        resetState();
+
+        var ressurs = new RessursStateBuilder(1).navident("testNavIdent1").build();
+        var dolLeder = new RessursStateBuilder(2).build();
+        var fagLeder = new RessursStateBuilder(3).build();
+        ressursStateRepository.update(ressurs);
+        ressursStateRepository.update(dolLeder);
+        ressursStateRepository.update(fagLeder);
+
+        var dolEnhet = new OrgEnhetStateBuilder(1).id("ID_DOL").build();
+        var fagEnhet = new OrgEnhetStateBuilder(2).id("ID_FAG").build();
+        orgEnhetStateRepository.update(dolEnhet);
+        orgEnhetStateRepository.update(fagEnhet);
+
+        var dolOt = orgtilknytningState().toBuilder()
+            .fid("FID_DOL")
+            .navident(ressurs.navident())
+            .orgEnhetId(dolEnhet.id())
+            .erDagligOppfolging(true)
+            .build();
+        var fagOt = orgtilknytningState().toBuilder()
+            .fid("FID_FAG")
+            .navident(ressurs.navident())
+            .orgEnhetId(fagEnhet.id())
+            .erDagligOppfolging(false)
+            .build();
+        orgtilknytningStateRepository.update(dolOt.fid(), dolOt);
+        orgtilknytningStateRepository.update(fagOt.fid(), fagOt);
+
+        var dolLederState = OrgEnhetLederState.builder()
+            .fid("LEDER_FID_DOL")
+            .orgEnhetId(dolEnhet.id())
+            .navident(dolLeder.navident())
+            .startdato(LocalDate.now().minusYears(1))
+            .build();
+        var fagLederState = OrgEnhetLederState.builder()
+            .fid("LEDER_FID_FAG")
+            .orgEnhetId(fagEnhet.id())
+            .navident(fagLeder.navident())
+            .startdato(LocalDate.now().minusYears(1))
+            .build();
+        orgEnhetLederStateRepository.update(dolLederState.fid(), dolLederState);
+        orgEnhetLederStateRepository.update(fagLederState.fid(), fagLederState);
+
+        final var response = gqlUtil.postForResource("ressurs/ledere_kun_daglig_oppfolging.graphql");
+
+        assertEquals(2, response.path("ressurs.alle").entity(JsonNode.class).get().size());
+
+        final var dolLedere = response.path("ressurs.dol").entity(JsonNode.class).get();
+        assertEquals(1, dolLedere.size());
+        assertEquals(dolLeder.navident(), dolLedere.get(0).get("ressurs").get("navident").textValue());
+        assertTrue(dolLedere.get(0).get("erDagligOppfolging").asBoolean());
+    }
 }

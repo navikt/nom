@@ -8,11 +8,13 @@ import no.nav.nom.apps.api.orgenhet.eventsourcing.producer.commands.EndreNomNiva
 import no.nav.nom.apps.api.orgenhet.eventsourcing.producer.commands.EndreOrgEnhetsType;
 import no.nav.nom.apps.api.orgenhet.eventsourcing.producer.commands.EndreTilgangsenhet;
 import no.nav.nom.apps.api.orgenhet.eventsourcing.producer.commands.KorrigerGyldigFom;
+import no.nav.nom.apps.api.orgenhet.eventsourcing.producer.commands.KorrigerGyldigTom;
 import no.nav.nom.apps.api.orgenhet.eventsourcing.producer.commands.KorrigerOrgEnhet;
 import no.nav.nom.apps.api.orgenhet.eventsourcing.producer.commands.KorrigerOrgEnhetNavn;
 import no.nav.nom.apps.api.orgenhet.eventsourcing.producer.commands.OpprettOrgEnhet;
 import no.nav.nom.apps.api.orgenhet.implementations.dvh.v2.DvhOrgenhetV2;
 import no.nav.nom.contract.nom.eventsource.KorrigerGyldigFomEventV1;
+import no.nav.nom.contract.nom.eventsource.KorrigerGyldigTomEventV1;
 import no.nav.nom.contract.nom.eventsource.KostnadsstedEndretEventV1;
 import no.nav.nom.contract.nom.eventsource.NomNivaaEndretEventV1;
 import no.nav.nom.contract.nom.eventsource.OrgEnhetAvvikletEventV1;
@@ -214,6 +216,17 @@ public class OrgEnhetCommandService {
                 korrigerGyldigFom.gyldigFom()
             ),
             korrigerGyldigFom.inputMetadata()
+        ));
+    }
+
+    public CompletableFuture<SendResult<String, OrgEnhetEvent>> korrigerGyldigTom(String fid, KorrigerGyldigTom korrigerGyldigTom) {
+        return eventProducer.sendMessage(new KorrigerGyldigTomEventV1(
+            fid,
+            new KorrigerGyldigTomEventV1.KorrigerGyldigTomEventData(
+                korrigerGyldigTom.id(),
+                korrigerGyldigTom.gyldigTom()
+            ),
+            korrigerGyldigTom.inputMetadata()
         ));
     }
 

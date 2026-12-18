@@ -14,7 +14,6 @@
         <sf-odata-lib.version>1.2.0</sf-odata-lib.version>
     </properties>
     <artifactId>nom-sf-integrasjon</artifactId>
-    <version>1.1.0</version>
 
     <dependencies>
         <dependency>
@@ -118,6 +117,10 @@
         <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.opencsv</groupId>
+            <artifactId>opencsv</artifactId>
         </dependency>
 
         <!-- Test dependencies -->

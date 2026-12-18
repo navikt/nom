@@ -3,7 +3,6 @@ package no.nav.nom.apps.api.orgenhet.api.admin;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
@@ -12,11 +11,14 @@ import no.nav.nom.apps.api.graphql.common.SecurityUtil;
 import no.nav.nom.apps.api.orgenhet.OrgenhetService;
 import no.nav.nom.apps.api.orgenhet.eventsourcing.producer.OrgEnhetCommandService;
 import no.nav.nom.apps.api.orgenhet.eventsourcing.producer.commands.AvvikleOrgEnhet;
+import no.nav.nom.apps.api.orgenhet.eventsourcing.producer.commands.KorrigerGyldigTom;
 import no.nav.nom.apps.api.orgenhet.eventsourcing.producer.commands.KorrigerOrgEnhet;
 import no.nav.nom.apps.api.orgenhet.exceptions.OrgEnhetNotFoundException;
 import no.nav.nom.apps.api.ressurs.api.exceptions.RessursNotFoundException;
+import no.nav.nom.apps.api.rest.common.StandardResponse;
 import no.nav.nom.contract.nom.eventsource.InputMetadata;
 import no.nav.nom.contract.nom.eventsource.Origination;
+import no.nav.nom.libs.state.orgenhet.OrgEnhetStateRepository;
 import no.nav.nom.libs.state.ressurs.RessursStateRepository;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -24,6 +26,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.lang.NonNull;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -46,15 +49,18 @@ public class ManuelleOrgenhetEvtsrcMeldinger {
 
     private final OrgenhetService orgenhetService;
     private final RessursStateRepository ressursStateRepository;
+    private final OrgEnhetStateRepository orgEnhetStateRepository;
 
     public ManuelleOrgenhetEvtsrcMeldinger(
         OrgEnhetCommandService orgEnhetCommandService,
         OrgenhetService orgenhetService,
-        RessursStateRepository ressursStateRepository
+        RessursStateRepository ressursStateRepository,
+        OrgEnhetStateRepository orgEnhetStateRepository
     ) {
         this.orgEnhetCommandService = orgEnhetCommandService;
         this.orgenhetService = orgenhetService;
         this.ressursStateRepository = ressursStateRepository;
+        this.orgEnhetStateRepository = orgEnhetStateRepository;
     }
 
 
@@ -62,14 +68,10 @@ public class ManuelleOrgenhetEvtsrcMeldinger {
         description = "Lag en avsluttOrgenhet Eventsrc melding",
         security = @SecurityRequirement(name = SwaggerConfig.BEARER_TOKEN)
     )
-    @ApiResponses(
-        {
-            @ApiResponse(responseCode = "200", description = "Success"),
-            @ApiResponse(responseCode = "401", description = "Unauthorized"),
-            @ApiResponse(responseCode = "403", description = "Forbidden"),
-            @ApiResponse(responseCode = "404", description = "Not found")
-        }
-    )
+    @ApiResponse(responseCode = "200", description = "Success")
+    @ApiResponse(responseCode = "401", description = "Unauthorized")
+    @ApiResponse(responseCode = "403", description = "Forbidden")
+    @ApiResponse(responseCode = "404", description = "Not found")
     @PostMapping(value = "/avvikleOrgenhet")
     public ResponseEntity<String> avvikleOrgenhet(
         @Parameter(description = "Orgenhet Id") @RequestParam String orgenhetId,
@@ -118,14 +120,10 @@ public class ManuelleOrgenhetEvtsrcMeldinger {
         description = "Lag en korrigerOrgEnhet EvtSrc melding",
         security = @SecurityRequirement(name = SwaggerConfig.BEARER_TOKEN)
     )
-    @ApiResponses(
-        {
-            @ApiResponse(responseCode = "200", description = "Success"),
-            @ApiResponse(responseCode = "401", description = "Unauthorized"),
-            @ApiResponse(responseCode = "403", description = "Forbidden"),
-            @ApiResponse(responseCode = "404", description = "Not found")
-        }
-    )
+    @ApiResponse(responseCode = "200", description = "Success")
+    @ApiResponse(responseCode = "401", description = "Unauthorized")
+    @ApiResponse(responseCode = "403", description = "Forbidden")
+    @ApiResponse(responseCode = "404", description = "Not found")
     @PostMapping("/korrigerOrgEnhet")
     public ResponseEntity<String> korrigerOrgEnhet(
         @Parameter(description = "OrgEnhet Fid") @RequestParam String orgEnhetFid,
@@ -148,7 +146,7 @@ public class ManuelleOrgenhetEvtsrcMeldinger {
         if (!"CONFIRM".equals(confirm)) {
             return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
                 .body("Orgenhet %s - %s kan korrigeres, men vil ikke utføres da handling ikke er bekreftet".formatted(
-                    HtmlUtils.htmlEscape(orgEnhetFid), HtmlUtils.htmlEscape(orgEnhetNavn)));
+                    HtmlUtils.htmlEscape(orgEnhetFid), HtmlUtils.htmlEscape(orgEnhet.getNavn())));
         }
 
 
@@ -158,7 +156,7 @@ public class ManuelleOrgenhetEvtsrcMeldinger {
                 orgEnhet.getId(),
                 isNull(orgEnhetNavn) ? orgEnhet.getNavn() : orgEnhetNavn,
                 isNull(orgEnhetGyldigFom) ? orgEnhet.getGyldigFom() : orgEnhetGyldigFom,
-                isNull(orgEnhetGyldigTom) ? orgEnhet.getGyldigTom() :orgEnhetGyldigTom,
+                isNull(orgEnhetGyldigTom) ? orgEnhet.getGyldigTom() : orgEnhetGyldigTom,
                 isNull(orgEnhetOverordnetOrgEnhetFid) ? orgEnhet.getOverordnetOrgEnhetFid() : orgEnhetOverordnetOrgEnhetFid,
                 isNull(lederRessursFid) ? ressursState.fid() : lederRessursFid,
                 new InputMetadata(
@@ -174,7 +172,57 @@ public class ManuelleOrgenhetEvtsrcMeldinger {
         );
 
         return ResponseEntity.ok().body("OrgEnhet %s - %s har blitt korrigert".formatted(
-            HtmlUtils.htmlEscape(orgEnhet.getId()), HtmlUtils.htmlEscape(orgEnhetNavn)));
+            HtmlUtils.htmlEscape(orgEnhet.getId()), HtmlUtils.htmlEscape(orgEnhet.getNavn())));
     }
 
+    @Operation(
+        description = "Fjern gyldigTom", security = @SecurityRequirement(name = SwaggerConfig.BEARER_TOKEN)
+    )
+    @ApiResponse(responseCode = "200", description = "Success")
+    @ApiResponse(responseCode = "401", description = "Unauthorized")
+    @ApiResponse(responseCode = "403", description = "Forbidden")
+    @ApiResponse(responseCode = "404", description = "Not found")
+    @PostMapping("/fjern-gyldig-tom")
+    public ResponseEntity<String> fjernGyldigTom(
+        @Parameter(description = "OrgEnhet Fid") @RequestParam String orgEnhetFid,
+        @Parameter(description = "Skriv CONFIRM for å bekrefte!") @RequestParam String confirm
+    ) {
+        var orgEnhet = orgEnhetStateRepository.findByFid(orgEnhetFid).orElseThrow(() -> OrgEnhetNotFoundException.fid(orgEnhetFid));
+
+        if (!"CONFIRM".equals(confirm)) {
+            return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
+                .body("Orgenhet %s - %s kan korrigeres, men vil ikke utføres da handling ikke er bekreftet".formatted(
+                    HtmlUtils.htmlEscape(orgEnhetFid), HtmlUtils.htmlEscape(orgEnhet.navn())));
+        }
+
+        orgEnhetCommandService.korrigerGyldigTom(
+            orgEnhetFid,
+            new KorrigerGyldigTom(
+                orgEnhet.id(),
+                null,
+                new InputMetadata(
+                    "/api/admin/manuelleEvtsrcMeldinger",
+                    "fjernGyldigTom",
+                    orgEnhet.id(),
+                    new Origination(
+                        SecurityUtil.getAuthenticatedNavIdent(),
+                        "Admin swagger/rest"
+                    )
+                )
+            )
+        );
+        return ResponseEntity.ok().body("OrgEnhet %s - %s har fått gyldigTom fjernet".formatted(
+            HtmlUtils.htmlEscape(orgEnhet.id()), HtmlUtils.htmlEscape(orgEnhet.navn())));
+    }
+
+    @ExceptionHandler(
+        {
+            OrgEnhetNotFoundException.class
+        }
+    )
+    public ResponseEntity<StandardResponse> handleBadRequest(RuntimeException e) {
+        return ResponseEntity
+            .status(HttpStatus.NOT_FOUND)
+            .body(StandardResponse.builder().message(e.getMessage()).build());
+    }
 }

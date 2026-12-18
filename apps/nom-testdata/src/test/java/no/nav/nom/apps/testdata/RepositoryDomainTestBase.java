@@ -1,20 +1,20 @@
 package no.nav.nom.apps.testdata;
 
-import no.nav.nom.apps.testdata.model.TestSett;
-import no.nav.nom.apps.testdata.repository.OrgenhetEvtsrcMsgRepository;
-import no.nav.nom.apps.testdata.repository.OrgenhetStateRepository;
-import no.nav.nom.apps.testdata.repository.TestSettRepository;
-import no.nav.nom.apps.testdata.service.OrgEnhetLederEvtsrcMsgService;
-import no.nav.nom.apps.testdata.service.OrgEnhetLederStateService;
-import no.nav.nom.apps.testdata.service.OrganiseringEvtsrcMsgService;
-import no.nav.nom.apps.testdata.service.OrganiseringStateService;
-import no.nav.nom.apps.testdata.service.OrgenhetEvtsrcMsgService;
-import no.nav.nom.apps.testdata.service.OrgenhetStateService;
-import no.nav.nom.apps.testdata.service.OrgtilknytningEvtsrcMsgService;
-import no.nav.nom.apps.testdata.service.OrgtilknytningStateService;
-import no.nav.nom.apps.testdata.service.RessursEvtsrcMsgService;
-import no.nav.nom.apps.testdata.service.RessursStateService;
-import no.nav.nom.apps.testdata.service.TestSettService;
+import no.nav.nom.apps.testdata.organisering.OrganiseringEvtsrcMsgService;
+import no.nav.nom.apps.testdata.organisering.OrganiseringStateService;
+import no.nav.nom.apps.testdata.orgenhet.OrgenhetEvtsrcMsgService;
+import no.nav.nom.apps.testdata.orgenhet.OrgenhetStateService;
+import no.nav.nom.apps.testdata.orgenhet.repository.OrgenhetEvtsrcMsgRepository;
+import no.nav.nom.apps.testdata.orgenhet.repository.OrgenhetStateRepository;
+import no.nav.nom.apps.testdata.orgenhetleder.OrgEnhetLederEvtsrcMsgService;
+import no.nav.nom.apps.testdata.orgenhetleder.OrgEnhetLederStateService;
+import no.nav.nom.apps.testdata.orgtilknytning.OrgtilknytningEvtsrcMsgService;
+import no.nav.nom.apps.testdata.orgtilknytning.OrgtilknytningStateService;
+import no.nav.nom.apps.testdata.ressurs.RessursEvtsrcMsgService;
+import no.nav.nom.apps.testdata.ressurs.RessursStateService;
+import no.nav.nom.apps.testdata.testsett.TestSett;
+import no.nav.nom.apps.testdata.testsett.TestSettService;
+import no.nav.nom.apps.testdata.testsett.repository.TestSettRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,6 +32,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicLong;
 
 @Testcontainers
 @SpringBootTest(
@@ -46,11 +47,16 @@ import java.util.List;
 )
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 public abstract class RepositoryDomainTestBase {
+    private static final AtomicLong SET_SEQUENCE = new AtomicLong();
+
     @Container
     protected static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18");
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
+        registry.add("spring.flyway.url", POSTGRES::getJdbcUrl);
+        registry.add("spring.flyway.user", POSTGRES::getUsername);
+        registry.add("spring.flyway.password", POSTGRES::getPassword);
         registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
         registry.add("spring.datasource.username", POSTGRES::getUsername);
         registry.add("spring.datasource.password", POSTGRES::getPassword);
@@ -113,7 +119,7 @@ public abstract class RepositoryDomainTestBase {
     }
 
     protected TestSett createSet() {
-        return testSettService.opprett(new TestSett.Data("synthetic set", null));
+        return testSettService.opprett(new TestSett.Data("synthetic set " + SET_SEQUENCE.incrementAndGet(), null));
     }
 
     protected void setActor(String ident) {
