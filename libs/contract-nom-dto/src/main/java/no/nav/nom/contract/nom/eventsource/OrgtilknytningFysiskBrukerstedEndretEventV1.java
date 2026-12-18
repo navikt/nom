@@ -33,6 +33,7 @@ public class OrgtilknytningFysiskBrukerstedEndretEventV1 extends OrgtilknytningE
         String navident,
         String orgEnhetId,
         String primaryFysiskBrukerstedNummer,
-        List<String> additionalFysiskeBrukerstederNummer
+        List<String> additionalFysiskeBrukerstederNummer,
+        String masseflyttetFraFid
     ) implements Data {}
 }
