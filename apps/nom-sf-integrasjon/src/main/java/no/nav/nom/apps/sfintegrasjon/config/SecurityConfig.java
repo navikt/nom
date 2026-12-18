@@ -6,7 +6,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.http.HttpStatus;
-import org.springframework.lang.NonNull;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -71,21 +70,18 @@ public class SecurityConfig {
 
     @Bean
     public JwtAuthenticationConverter customJwtAuthenticationConverter() {
-        var grantedAuthoritiesConverter = new Converter<Jwt, Collection<GrantedAuthority>>() {
-            @Override
-            public Collection<GrantedAuthority> convert(@NonNull Jwt jwt) {
-                var grantedAuthorities = defaultConverter.convert(jwt);
-                var jwtGroups = Optional.ofNullable(jwt.getClaimAsStringList(GROUPS_CLAIM_NAME))
-                    .orElse(new ArrayList<>());
-                if (jwtGroups.contains(adminGroupId)) {
-                    grantedAuthorities.add(new SimpleGrantedAuthority("ADMIN"));
-                }
-                var callerAppId = jwt.hasClaim("azp") ? jwt.getClaimAsString("azp") : jwt.getClaimAsString("appid");
-                if (zalarisClientId.equals(callerAppId)) {
-                    grantedAuthorities.add(new SimpleGrantedAuthority("ZALARIS"));
-                }
-                return grantedAuthorities;
+        Converter<Jwt, Collection<GrantedAuthority>> grantedAuthoritiesConverter = jwt -> {
+            var grantedAuthorities = defaultConverter.convert(jwt);
+            var jwtGroups = Optional.ofNullable(jwt.getClaimAsStringList(GROUPS_CLAIM_NAME))
+                .orElse(new ArrayList<>());
+            if (jwtGroups.contains(adminGroupId)) {
+                grantedAuthorities.add(new SimpleGrantedAuthority("ADMIN"));
             }
+            var callerAppId = jwt.getClaimAsString(jwt.hasClaim("azp") ? "azp" : "appid");
+            if (zalarisClientId.equals(callerAppId)) {
+                grantedAuthorities.add(new SimpleGrantedAuthority("ZALARIS"));
+            }
+            return grantedAuthorities;
         };
 
         JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
