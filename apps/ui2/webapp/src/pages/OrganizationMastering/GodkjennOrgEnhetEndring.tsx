@@ -1,5 +1,6 @@
-import ContentWrapper from "~/components/ContentWrapper";
-import { ContainerWithHighlightedTop } from "~/pages/CreateResourcePage/components/ContainerWithHighlightedTop";
+import { css } from "@emotion/react";
+import { yupResolver } from "@hookform/resolvers/yup";
+import { FileIcon, FloppydiskIcon } from "@navikt/aksel-icons";
 import {
   BodyLong,
   Button,
@@ -11,24 +12,8 @@ import {
   Textarea,
   VStack,
 } from "@navikt/ds-react";
-import { NomNivaa, OrgEnhet, OrgEnhetsType, Ressurs } from "~/types/api-models";
-import { css } from "@emotion/react";
-import { LabelWithValue } from "~/components/LabelWithValue";
-import { formatDisplayDate, formatVisningsnavn } from "~/utils";
-import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { getOrgEnhet, getRessurs } from "~/api/react-query-endpoints";
-import { LoaderWithText } from "~/components/LoaderWithText";
-import {
-  IkkeTilgangRedigering,
-  OrgEnhetIkkeFunnet,
-  OrgEnhetInfo,
-  RessursIkkeFunnet,
-  ShadowDialogueBox,
-} from "./Common/CommonComponents";
-import { OrgEnhetsTypeNameMapping } from "~/pages/OrganisasjonsHierarkiPage/components/ValgtOrgEnhet";
-import { FileIcon, FloppydiskIcon } from "@navikt/aksel-icons";
-import { SmartLink } from "~/components/navigation/SmartLink";
+import React, { useState } from "react";
 import {
   FormProvider,
   useController,
@@ -36,14 +21,32 @@ import {
   useFormContext,
 } from "react-hook-form";
 import * as yup from "yup";
+
+import { getOrgEnhet, getRessurs } from "~/api/react-query-endpoints";
+import { useHasAdminAccess } from "~/api/useGetSession";
+import { BekreftModal } from "~/components/BekreftModal";
+import ContentWrapper from "~/components/ContentWrapper";
+import { LabelWithValue } from "~/components/LabelWithValue";
+import { LoaderWithText } from "~/components/LoaderWithText";
+import ModalComponent from "~/components/modalProvider/ModalComponent";
 import {
   ModalProvider,
   useModal,
 } from "~/components/modalProvider/ModalProvider";
-import { yupResolver } from "@hookform/resolvers/yup";
-import { BekreftModal } from "~/components/BekreftModal";
-import ModalComponent from "~/components/modalProvider/ModalComponent";
-import { useHasAdminAccess } from "~/api/useGetSession";
+import { SmartLink } from "~/components/navigation/SmartLink";
+import { ContainerWithHighlightedTop } from "~/pages/CreateResourcePage/components/ContainerWithHighlightedTop";
+import { OrgEnhetsTypeNameMapping } from "~/pages/OrganisasjonsHierarkiPage/components/ValgtOrgEnhet";
+import type { OrgEnhet, Ressurs } from "~/types/api-models";
+import { NomNivaa, OrgEnhetsType } from "~/types/api-models";
+import { formatDisplayDate, formatVisningsnavn } from "~/utils";
+
+import {
+  IkkeTilgangRedigering,
+  OrgEnhetIkkeFunnet,
+  OrgEnhetInfo,
+  RessursIkkeFunnet,
+  ShadowDialogueBox,
+} from "./Common/CommonComponents";
 
 export type OrgEndringUtkast = {
   utkastNavn: string;
@@ -208,9 +211,7 @@ function GodkjennEndringForm({
         heading={godkjent ? "Bekreft godkjenning" : "Bekreft avvisning"}
       />,
     )
-      .then(() => {
-        console.log(request);
-      })
+      .then(() => {})
       .catch(() => {});
   };
 

@@ -43,13 +43,13 @@ import { PageBanner } from "~/components/PageBanner";
 import { useNavToppnodeOrgEnhetId } from "~/customUtils/environmentUtils";
 import { UtvidKort } from "~/pages/OrganizationMastering/Common/CommonComponents";
 import { OrgEndringForslag } from "~/pages/OrganizationMastering/Common/OrgEndringForslag";
+import { testendring2 } from "~/pages/OrganizationMastering/GodkjennOrgEnhetEndring";
 import { nomDateIsTodayOrAfter } from "~/pages/ResourcePage/RessursComponents/dolUtils";
 import type {
   OrgEnhet,
   RedigeringsTilgangRessursResponse,
 } from "~/types/api-models";
 import { formatDisplayDate, formatVisningsnavn } from "~/utils";
-import { testendring2 } from "~/pages/OrganizationMastering/GodkjennOrgEnhetEndring";
 
 export const OrganisasjonMastringForside = () => {
   const hasAdminAccess = useHasAdminAccess();

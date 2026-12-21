@@ -1,11 +1,12 @@
-import { UtvidKort } from "~/pages/OrganizationMastering/Common/CommonComponents";
 import { Tag } from "@navikt/ds-react";
-import {
+import { useQuery } from "@tanstack/react-query";
+
+import { getRessurs } from "~/api/react-query-endpoints";
+import { UtvidKort } from "~/pages/OrganizationMastering/Common/CommonComponents";
+import type {
   OrgEndringInfo,
   OrgEndringUtkast,
 } from "~/pages/OrganizationMastering/GodkjennOrgEnhetEndring";
-import { useQuery } from "@tanstack/react-query";
-import { getRessurs } from "~/api/react-query-endpoints";
 import { formatVisningsnavn } from "~/utils";
 
 export function OrgEndringForslag({ utkast }: { utkast: OrgEndringUtkast }) {

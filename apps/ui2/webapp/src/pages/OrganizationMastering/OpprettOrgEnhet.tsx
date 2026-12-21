@@ -158,8 +158,6 @@ function FormView({
 
   const overliggendeOrgEnhet = overliggendeOrgEnhetQuery.data;
 
-  console.log("Here");
-
   const kostnadsstedQuery = useQuery({
     queryKey: getKostnadssted.queryKey(overliggendeOrgEnhetId),
     queryFn: () => getKostnadssted.queryFn(overliggendeOrgEnhetId),

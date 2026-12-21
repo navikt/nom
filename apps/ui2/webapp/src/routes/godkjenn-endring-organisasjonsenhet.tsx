@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+
 import { GodkjennOrgEnhetEndring } from "~/pages/OrganizationMastering/GodkjennOrgEnhetEndring";
 
 export const Route = createFileRoute("/godkjenn-endring-organisasjonsenhet")({
