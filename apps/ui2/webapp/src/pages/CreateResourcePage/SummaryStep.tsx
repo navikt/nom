@@ -123,17 +123,20 @@ function IdentTypeStandardReceipt({ ressurs }: { ressurs: Ressurs }) {
             <b>{ressurs.navident}</b> er opprettet for{" "}
             <b>{formatVisningsnavn(ressurs.visningsnavn)}</b>.
           </BodyShort>
+
           <BodyShort>
             For å fullføre opprettelsen må leder eller identadministrator også
             gi tilganger i Identrutinen i Remedy.
           </BodyShort>
+
           <BodyShort>
             E-postadresse opprettes automatisk og blir synlig på medarbeiderens
             profilside når den er klar.
           </BodyShort>
+
           <BodyShort>
             Alle nye medarbeidere må signere identskjema.{" "}
-            <SmartLink externalIcon href={identskjemaLenke} inline={true}>
+            <SmartLink externalIcon href={identskjemaLenke} inline>
               Gå til skjemaet for å laste det ned
             </SmartLink>
             .

@@ -109,7 +109,7 @@ export function ConfirmStep() {
             medarbeider i NOM.${!!navident ? " Nav-ident blir videreført fra tidligere arbeidsforhold." : ""}`}
         </span>
 
-        <HGrid columns="max-content max-content" gap="space-8 space-8">
+        <HGrid columns="max-content max-content" gap="space-8">
           <LabelWithValue label="Navn" split value={formattedName} />
           <LabelWithValue
             label="Telefonnummer"

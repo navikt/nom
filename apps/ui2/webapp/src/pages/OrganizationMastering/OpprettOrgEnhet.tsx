@@ -168,7 +168,7 @@ function FormView({
 
   const kostnadssted = kostnadsstedQuery.data;
 
-  if (overliggendeOrgEnhetQuery.isLoading || kostnadsstedQuery.isLoading) {
+  if (overliggendeOrgEnhetQuery.isLoading) {
     return <LoaderWithText>Laster...</LoaderWithText>;
   }
 
@@ -272,9 +272,11 @@ function OpprettOrgEnhetForm({
         }
         heading="Bekreft opprettelse"
       />,
-    ).then(() => {
-      opprettOrgEnhetMutation.mutate(request);
-    });
+    )
+      .then(() => {
+        opprettOrgEnhetMutation.mutate(request);
+      })
+      .catch(() => {});
   };
 
   const mutateError = opprettOrgEnhetMutation?.error?.response?.data?.message;
@@ -401,12 +403,12 @@ function OpprettOrgEnhetModalContent({
   kostnadssteder: KostnadsstedResponse[];
   overliggendeOrgEnhet: OrgEnhet;
 }) {
-  const ressursQuery = useQuery({
+  const lederRessursQuery = useQuery({
     queryKey: getRessurs.queryKey(request.lederRessursNavident),
     queryFn: () => getRessurs.queryFn(request.lederRessursNavident),
   });
 
-  const ressurs = ressursQuery.data;
+  const lederRessurs = lederRessursQuery.data;
 
   const valgtTilgangsenhet = tilgangsenheter.find(
     (enhet) => enhet.enhetId === request.tilgangsenhetId,
@@ -415,6 +417,10 @@ function OpprettOrgEnhetModalContent({
   const valgtKostnadssted = kostnadssteder.find(
     (kostnadssted) => kostnadssted.kostnadsstedId === request.kostnadsstedId,
   );
+
+  if (lederRessursQuery.isLoading) {
+    return <LoaderWithText>Laster...</LoaderWithText>;
+  }
 
   return (
     <HGrid columns="max-content max-content" gap="space-8 space-8">
@@ -427,7 +433,7 @@ function OpprettOrgEnhetModalContent({
       <LabelWithValue
         split
         label="Leder"
-        value={`${formatVisningsnavn(ressurs?.visningsnavn)} (${ressurs?.navident})`}
+        value={`${formatVisningsnavn(lederRessurs?.visningsnavn)} (${lederRessurs?.navident})`}
       />
       <LabelWithValue
         split

@@ -1,8 +1,6 @@
 import { css } from "@emotion/react";
 import {
   ArrowRightLeftIcon,
-  ChevronDownIcon,
-  ChevronUpIcon,
   PencilIcon,
   PlusCircleIcon,
   TrashIcon,
@@ -37,13 +35,15 @@ import {
   useHasWriteAccess,
 } from "~/api/useGetSession";
 import ContentWrapper from "~/components/ContentWrapper";
-import { Divider } from "~/components/Divider";
 import { EnhetKontekstInfo } from "~/components/EnhetKontekstInfo";
 import { LabelWithValue } from "~/components/LabelWithValue";
 import { LoaderWithText } from "~/components/LoaderWithText";
 import { SmartLink } from "~/components/navigation/SmartLink";
 import { PageBanner } from "~/components/PageBanner";
 import { useNavToppnodeOrgEnhetId } from "~/customUtils/environmentUtils";
+import { UtvidKort } from "~/pages/OrganizationMastering/Common/CommonComponents";
+import { OrgEndringForslag } from "~/pages/OrganizationMastering/Common/OrgEndringForslag";
+import { testendring2 } from "~/pages/OrganizationMastering/GodkjennOrgEnhetEndring";
 import { nomDateIsTodayOrAfter } from "~/pages/ResourcePage/RessursComponents/dolUtils";
 import type {
   OrgEnhet,
@@ -85,7 +85,11 @@ export const OrganisasjonMastringForside = () => {
         <VStack gap="space-48">
           <AdministreringAvOrgEnheterSeksjon />
 
-          <MineOrgEnheterSeksjon />
+          {/*<ExternalLinkCardsSection />*/}
+
+          {/*{hasAdminAccess && <EndringsforslagSection />}*/}
+
+          <MineOrgEnheterSection />
         </VStack>
       </ContentWrapper>
     </>
@@ -119,18 +123,21 @@ function AdministreringAvOrgEnheterSeksjon() {
   );
 }
 
-function ExternalLinkCards() {
+function ExternalLinkCardsSection() {
   return (
     <HGrid columns="auto auto" gap="space-16">
       <ExternalLinkCard description="Gå til Mine tilganger" href="">
         Sett opp tilganger til en organisasjonsenhet
       </ExternalLinkCard>
+
       <ExternalLinkCard description="Gå til NORG" href="">
         Endring av informasjon om Nav-kontor
       </ExternalLinkCard>
+
       <ExternalLinkCard description="Gå til Unit4" href="">
         Registrér relaterte ting i nytt LPS
       </ExternalLinkCard>
+
       <ExternalLinkCard description="Send inn skjema i Porten" href="">
         Bestill endring av fysisk brukersted
       </ExternalLinkCard>
@@ -138,90 +145,11 @@ function ExternalLinkCards() {
   );
 }
 
-function NavigationButton({
-  children,
-  href,
-  icon,
-  disabled = false,
-}: {
-  children: React.ReactNode;
-  href?: string;
-  icon?: any;
-  disabled?: boolean;
-}) {
-  const buttonElement = (
-    <Button
-      css={css`
-        justify-content: space-between;
-        padding: var(--ax-space-20);
-        border-radius: 10px;
-        background: var(--ax-bg-default);
-        width: 100%;
-      `}
-      disabled={disabled}
-      icon={icon}
-      iconPosition="right"
-      variant="secondary"
-    >
-      <span
-        css={css`
-          display: flex;
-          width: 100%;
-          font-size: var(--ax-font-size-heading-small);
-          line-height: var(--ax-font-line-height-heading-small);
-        `}
-      >
-        {children}
-      </span>
-    </Button>
-  );
-
-  if (!!href && !disabled) {
-    return (
-      <SmartLink
-        css={css`
-          width: 100%;
-
-          :hover {
-            width: 100%;
-          }
-        `}
-        href={href}
-      >
-        {buttonElement}
-      </SmartLink>
-    );
-  }
-
-  return <>{buttonElement}</>;
+function EndringsforslagSection() {
+  return <OrgEndringForslag utkast={testendring2} />;
 }
 
-function ExternalLinkCard({
-  children,
-  description,
-  href,
-}: {
-  children: React.ReactNode;
-  description: string;
-  href: string;
-}) {
-  return (
-    <LinkCard
-      css={css`
-        background: var(--ax-bg-accent-soft);
-      `}
-    >
-      <LinkCard.Title>
-        <LinkCard.Anchor href={href} rel="noopener noreferrer" target="_blank">
-          {children}
-        </LinkCard.Anchor>
-      </LinkCard.Title>
-      <LinkCard.Description>{description}</LinkCard.Description>
-    </LinkCard>
-  );
-}
-
-function MineOrgEnheterSeksjon() {
+function MineOrgEnheterSection() {
   const hasAdminAccess = useHasAdminAccess();
   const hasAdminReadOnlyAccess = useHasAdminReadOnlyAccess();
 
@@ -326,6 +254,89 @@ function MineOrgEnheterSeksjon() {
   );
 }
 
+function NavigationButton({
+  children,
+  href,
+  icon,
+  disabled = false,
+}: {
+  children: React.ReactNode;
+  href?: string;
+  icon?: any;
+  disabled?: boolean;
+}) {
+  const buttonElement = (
+    <Button
+      css={css`
+        justify-content: space-between;
+        padding: var(--ax-space-20);
+        border-radius: 10px;
+        background: var(--ax-bg-default);
+        width: 100%;
+      `}
+      disabled={disabled}
+      icon={icon}
+      iconPosition="right"
+      variant="secondary"
+    >
+      <span
+        css={css`
+          display: flex;
+          width: 100%;
+          font-size: var(--ax-font-size-heading-small);
+          line-height: var(--ax-font-line-height-heading-small);
+        `}
+      >
+        {children}
+      </span>
+    </Button>
+  );
+
+  if (!!href && !disabled) {
+    return (
+      <SmartLink
+        css={css`
+          width: 100%;
+
+          :hover {
+            width: 100%;
+          }
+        `}
+        href={href}
+      >
+        {buttonElement}
+      </SmartLink>
+    );
+  }
+
+  return <>{buttonElement}</>;
+}
+
+function ExternalLinkCard({
+  children,
+  description,
+  href,
+}: {
+  children: React.ReactNode;
+  description: string;
+  href: string;
+}) {
+  return (
+    <LinkCard
+      css={css`
+        background: var(--ax-bg-accent-soft);
+      `}
+    >
+      <LinkCard.Title>
+        <LinkCard.Anchor href={href} rel="noopener noreferrer" target="_blank">
+          {children}
+        </LinkCard.Anchor>
+      </LinkCard.Title>
+      <LinkCard.Description>{description}</LinkCard.Description>
+    </LinkCard>
+  );
+}
+
 function MineOrgEnheter({ toppnodeIder }: { toppnodeIder: string[] }) {
   const orgEnheterQuery = useQuery({
     queryKey: getOrgEnhetList.queryKey(toppnodeIder),
@@ -362,16 +373,12 @@ function MineOrgEnheter({ toppnodeIder }: { toppnodeIder: string[] }) {
 
 function UtvidOrgEnhetKort({
   orgEnhet,
-  defaultOpen = false,
   underenheterDefaultOpen = false,
 }: {
   orgEnhet: OrgEnhet;
-  defaultOpen?: boolean;
   underenheterDefaultOpen?: boolean;
 }) {
   const hasAdminAccess = useHasAdminAccess();
-
-  const [expanded, setExpanded] = useState(defaultOpen);
 
   const [underenheterExpanded, setUnderenheterExpanded] = useState(
     underenheterDefaultOpen,
@@ -404,158 +411,111 @@ function UtvidOrgEnhetKort({
         width: 100%;
       `}
     >
-      <div
-        css={css`
-          background: #eef6fc;
-          border: 2px solid #457c9d;
-          border-radius: var(--ax-radius-8);
-          padding: var(--ax-space-16) var(--ax-space-24);
-          display: block;
-          cursor: ${!expanded ? "pointer" : "unset"};
-
-          :hover {
-            background: ${!expanded ? "var(--nom-secondary-hover)" : "#eef6fc"};
-          }
-        `}
-        onClick={() => {
-          if (!expanded) {
-            setExpanded(!expanded);
-          }
-        }}
+      <UtvidKort
+        heading={orgEnhet.navn}
+        subHeading={
+          <>
+            Leder: <b>{orgEnhet?.leder?.visningsnavn ?? ""}</b>
+          </>
+        }
       >
-        <div
-          css={css`
-            width: 100%;
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: ${expanded ? "var(--ax-space-16)" : "0"};
-          `}
-        >
-          <div>
-            <Heading level="3" size="medium">
-              {orgEnhet.navn}
-            </Heading>
-
-            <BodyShort>
-              Leder: <b>{orgEnhet?.leder?.visningsnavn ?? ""}</b>
-            </BodyShort>
-          </div>
-
-          <Button
-            icon={expanded ? <ChevronUpIcon /> : <ChevronDownIcon />}
-            iconPosition="right"
-            css={css`
-              height: fit-content;
-              align-self: center;
-            `}
-            onClick={() => setExpanded(!expanded)}
-            type="button"
-            variant="tertiary"
+        <VStack gap="space-16">
+          <EnhetKontekstInfo
+            displayKostnadssted
+            displayLeder={false}
+            displayUni4Niv
+            orgEnhet={orgEnhet}
           />
-        </div>
 
-        {expanded && (
-          <VStack gap="space-16">
-            <Divider noMargins />
-
-            <EnhetKontekstInfo
-              displayKostnadssted
-              displayLeder={false}
-              displayUni4Niv
-              orgEnhet={orgEnhet}
+          <HStack gap="space-16">
+            <LabelWithValue
+              label="Startdato"
+              value={formatDisplayDate(orgEnhet.gyldigFom)}
             />
 
-            <HStack gap="space-16">
-              <LabelWithValue
-                label="Startdato"
-                value={formatDisplayDate(orgEnhet.gyldigFom)}
-              />
-              <LabelWithValue
-                label="Sluttdato"
-                value={formatDisplayDate(orgEnhet.gyldigTom)}
-              />
-            </HStack>
+            <LabelWithValue
+              label="Sluttdato"
+              value={formatDisplayDate(orgEnhet.gyldigTom)}
+            />
+          </HStack>
 
-            <SmartLink href={`/org/${orgEnhet.id}`}>
-              Gå til enhetskortet i NOM-hierarkiet
-            </SmartLink>
+          <SmartLink href={`/org/${orgEnhet.id}`}>
+            Gå til enhetskortet i NOM-hierarkiet
+          </SmartLink>
 
-            <HvemKanRedigereSection kanAdministrere={ledereForOrgEnhet} />
+          <HvemKanRedigereSection kanAdministrere={ledereForOrgEnhet} />
 
-            {hasAdminAccess && (
-              <HStack
-                css={css`
-                  margin-left: auto;
-                `}
-                gap="space-8"
+          {hasAdminAccess && (
+            <HStack
+              css={css`
+                margin-left: auto;
+              `}
+              gap="space-8"
+            >
+              <SmartLink
+                href={`/korriger-navn-organisasjonsenhet?id=${orgEnhet.id}`}
               >
-                <SmartLink
-                  href={`/korriger-navn-organisasjonsenhet?id=${orgEnhet.id}`}
+                <Button
+                  size="small"
+                  icon={<PencilIcon />}
+                  variant="primary"
+                  iconPosition="right"
                 >
-                  <Button
-                    size="small"
-                    icon={<PencilIcon />}
-                    variant="primary"
-                    iconPosition="right"
-                  >
-                    Endre navn
-                  </Button>
-                </SmartLink>
+                  Endre navn
+                </Button>
+              </SmartLink>
 
-                <SmartLink
-                  href={`/korriger-leder-organisasjonsenhet?id=${orgEnhet.id}`}
+              <SmartLink
+                href={`/korriger-leder-organisasjonsenhet?id=${orgEnhet.id}`}
+              >
+                <Button
+                  size="small"
+                  icon={<PencilIcon />}
+                  variant="primary"
+                  iconPosition="right"
                 >
-                  <Button
-                    size="small"
-                    icon={<PencilIcon />}
-                    variant="primary"
-                    iconPosition="right"
-                  >
-                    Endre leder
-                  </Button>
-                </SmartLink>
+                  Endre leder
+                </Button>
+              </SmartLink>
 
-                <SmartLink
-                  href={`/korriger-organisasjonsenhet?id=${orgEnhet.id}`}
+              <SmartLink
+                href={`/korriger-organisasjonsenhet?id=${orgEnhet.id}`}
+              >
+                <Button
+                  size="small"
+                  icon={<PencilIcon />}
+                  variant="primary"
+                  iconPosition="right"
                 >
-                  <Button
-                    size="small"
-                    icon={<PencilIcon />}
-                    variant="primary"
-                    iconPosition="right"
-                  >
-                    Endre informasjon
-                  </Button>
-                </SmartLink>
+                  Endre informasjon
+                </Button>
+              </SmartLink>
 
-                <SmartLink href={`/endre-overliggende-enhet?id=${orgEnhet.id}`}>
-                  <Button
-                    size="small"
-                    icon={<PencilIcon />}
-                    variant="primary"
-                    iconPosition="right"
-                  >
-                    Endre overliggende enhet
-                  </Button>
-                </SmartLink>
-
-                <SmartLink
-                  href={`/avslutt-organisasjonsenhet?id=${orgEnhet.id}`}
+              <SmartLink href={`/endre-overliggende-enhet?id=${orgEnhet.id}`}>
+                <Button
+                  size="small"
+                  icon={<PencilIcon />}
+                  variant="primary"
+                  iconPosition="right"
                 >
-                  <Button
-                    size="small"
-                    icon={<TrashIcon />}
-                    variant="primary"
-                    iconPosition="right"
-                  >
-                    Avvikle enhet
-                  </Button>
-                </SmartLink>
-              </HStack>
-            )}
-          </VStack>
-        )}
-      </div>
+                  Endre overliggende enhet
+                </Button>
+              </SmartLink>
+
+              <SmartLink href={`/avslutt-organisasjonsenhet?id=${orgEnhet.id}`}>
+                <Button
+                  size="small"
+                  icon={<TrashIcon />}
+                  variant="primary"
+                  iconPosition="right"
+                >
+                  Avvikle enhet
+                </Button>
+              </SmartLink>
+            </HStack>
+          )}
+        </VStack>
+      </UtvidKort>
 
       {!!sorterteOrgEnheter && sorterteOrgEnheter?.length > 0 && (
         <div

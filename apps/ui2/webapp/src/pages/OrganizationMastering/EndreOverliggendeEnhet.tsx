@@ -193,9 +193,11 @@ function EndreOverliggendeEnhetForm({
         content={<EndreOverliggendeModalContent request={request} />}
         heading="Bekreft endring på organisasjonsenhet"
       />,
-    ).then(() => {
-      endreOverordnetOrgEnhetMutation.mutate(request);
-    });
+    )
+      .then(() => {
+        endreOverordnetOrgEnhetMutation.mutate(request);
+      })
+      .catch(() => {});
   };
 
   const mutateError =
