@@ -71,7 +71,7 @@ export type OrgEndringInfo = {
 };
 
 export const testendring2: OrgEndringUtkast = {
-  utkastNavn: "Hans Petters Utkast2",
+  utkastNavn: "Testutkast 1",
   registrertDato: "2026-12-01",
   registrertAvRessursId: "X969122",
   utkastId: "1234",
@@ -79,7 +79,7 @@ export const testendring2: OrgEndringUtkast = {
     {
       endringId: "5432",
       endringstype: "opprett",
-      navn: "Hans Petters Nye Enhet",
+      navn: "Testperson sin Nye Enhet",
       startdato: "2027-01-01",
       leder: "X969122",
       kostnadssted: "123456",
@@ -97,7 +97,7 @@ export const GodkjennOrgEnhetEndring = () => {
     registrertAvRessursId: "X969122",
     saksnummer: "1234",
     orgEnhetInfo: {
-      navn: "Hans Petters Nye Enhet",
+      navn: "Testperson Sin Nye Enhet",
       startdato: "2027-01-01",
       leder: "X969122",
       kostnadssted: "123456",
