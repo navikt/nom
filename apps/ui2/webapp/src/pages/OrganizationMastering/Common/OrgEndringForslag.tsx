@@ -1,5 +1,5 @@
 import { UtvidKort } from "~/pages/OrganizationMastering/Common/CommonComponents";
-import { Tag, VStack } from "@navikt/ds-react";
+import { Tag } from "@navikt/ds-react";
 import {
   OrgEndringInfo,
   OrgEndringUtkast,
@@ -7,7 +7,6 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { getRessurs } from "~/api/react-query-endpoints";
 import { formatVisningsnavn } from "~/utils";
-import { css } from "@emotion/react";
 
 export function OrgEndringForslag({ utkast }: { utkast: OrgEndringUtkast }) {
   const sendtInnAvRessursQuery = useQuery({
@@ -30,22 +29,7 @@ export function OrgEndringForslag({ utkast }: { utkast: OrgEndringUtkast }) {
       tags={<Tag variant="neutral">Utkast</Tag>}
       newBackground
     >
-      <div
-        css={css`
-          margin-left: var(--ax-space-16);
-        `}
-      >
-        <VStack gap="space-32">
-          {utkast.orgEndringInfoList.map((endring) => {
-            return (
-              <OrgEndringKortVisning
-                endring={endring}
-                key={endring.endringId}
-              />
-            );
-          })}
-        </VStack>
-      </div>
+      Placeholder
     </UtvidKort>
   );
 }
