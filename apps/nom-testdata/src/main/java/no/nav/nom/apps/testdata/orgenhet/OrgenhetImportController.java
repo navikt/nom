@@ -70,6 +70,8 @@ public class OrgenhetImportController {
                       }
                     }
                     overEnhet: organiseringer(retning: over) {
+                      gyldigFom
+                      gyldigTom
                       orgEnhet {
                         id
                         navn

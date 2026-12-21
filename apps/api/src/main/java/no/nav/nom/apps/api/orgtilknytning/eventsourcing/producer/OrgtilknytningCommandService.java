@@ -182,7 +182,8 @@ public class OrgtilknytningCommandService {
                 endreFysiskeBrukerstederCommand.navident(),
                 endreFysiskeBrukerstederCommand.orgEnhetId(),
                 endreFysiskeBrukerstederCommand.primaryFysiskBrukerstedNummer(),
-                endreFysiskeBrukerstederCommand.additionalFysiskeBrukerstederNummer()
+                endreFysiskeBrukerstederCommand.additionalFysiskeBrukerstederNummer(),
+                endreFysiskeBrukerstederCommand.masseflyttetFraFid()
             ),
             endreFysiskeBrukerstederCommand.inputMetadata()
         ));

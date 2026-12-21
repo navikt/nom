@@ -30,6 +30,7 @@ import java.util.concurrent.TimeUnit;
 
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.after;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 
@@ -56,7 +57,7 @@ public class OrgenhetRenamedListenerTest {
 
     @Test
     public void testDelayedHandleAvslutningCall() throws InterruptedException {
-        orgenhetRenamedListener.setDelay(TimeUnit.MILLISECONDS, 3);
+        orgenhetRenamedListener.setDelay(TimeUnit.MILLISECONDS, 100);
         var AvslutningEvent = new OrganiseringAvsluttetEventV1(
                 "FID_1",
                 new OrganiseringAvsluttetEventV1.OrganiseringAvsluttetEventData("1", LocalDate.now()),
@@ -82,12 +83,7 @@ public class OrgenhetRenamedListenerTest {
         );
 
         orgenhetRenamedListener.onMessage(new ConsumerRecords<>(records));
-        verify(jsonMapper, never()).valueToTree(anyMap());
-
-        Thread.sleep(10);
-        Mockito.reset(jsonMapper);
-
-        orgenhetRenamedListener.onMessage(new ConsumerRecords<>(records));
-        verify(jsonMapper, timeout(50)).valueToTree(anyMap());
+        verify(jsonMapper, after(10).never()).valueToTree(anyMap());
+        verify(jsonMapper, timeout(200)).valueToTree(anyMap());
     }
 }
