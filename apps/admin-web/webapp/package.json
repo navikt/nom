@@ -44,7 +44,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@navikt/aksel-stylelint": "7.37.0",
+    "@navikt/aksel-stylelint": "8.24.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@tanstack/eslint-plugin-query": "5.108.6",
     "@tanstack/react-query-devtools": "5.108.6",
